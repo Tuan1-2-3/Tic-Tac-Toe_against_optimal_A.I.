@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#f5f2eb" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="#ffffff" stroke="#d4cec1" stroke-width="10" />
+  <!-- 3x3 tactical grid -->
+  <line x1="186" y1="84" x2="186" y2="428" stroke="#d4cec1" stroke-width="16" stroke-linecap="round" />
+  <line x1="326" y1="84" x2="326" y2="428" stroke="#d4cec1" stroke-width="16" stroke-linecap="round" />
+  <line x1="84" y1="186" x2="428" y2="186" stroke="#d4cec1" stroke-width="16" stroke-linecap="round" />
+  <line x1="84" y1="326" x2="428" y2="326" stroke="#d4cec1" stroke-width="16" stroke-linecap="round" />
+  <!-- X diagonal marks -->
+  <path d="M100 100 L158 158 M158 100 L100 158" stroke="#d9483b" stroke-width="20" stroke-linecap="round" />
+  <path d="M227 227 L285 285 M285 227 L227 285" stroke="#d9483b" stroke-width="20" stroke-linecap="round" />
+  <path d="M354 354 L412 412 M412 354 L354 412" stroke="#d9483b" stroke-width="20" stroke-linecap="round" />
+  <!-- O counter marks -->
+  <circle cx="383" cy="129" r="32" stroke="#2563eb" stroke-width="20" />
+  <circle cx="129" cy="383" r="32" stroke="#2563eb" stroke-width="20" />
+  <!-- Winning strike line -->
+  <line x1="92" y1="92" x2="420" y2="420" stroke="#0f766e" stroke-width="16" stroke-linecap="round" stroke-dasharray="22 18" />
+</svg>

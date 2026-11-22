@@ -1,0 +1,6 @@
+{
+  "name": "Tic-Tac-Toe · Đấu Trí AI",
+  "description": "Trò chơi Tic-Tac-Toe 1 người chơi đối kháng cùng AI thông minh dùng thuật toán Minimax tối ưu, hỗ trợ 3 cấp độ khó và thống kê kết quả chi tiết.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
