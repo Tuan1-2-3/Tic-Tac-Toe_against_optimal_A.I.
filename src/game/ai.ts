@@ -76,7 +76,7 @@ export function minimax(
   }
 }
 
-function describeMoveReason(
+export function describeMoveReason(
   boardBefore: BoardState,
   moveIndex: number,
   aiMark: PlayerMark,
@@ -282,6 +282,9 @@ export function chooseAiMove(
     computeTimeMs: Math.max(1, Math.round(end - start)),
     reason: describeMoveReason(board, chosen.index, aiMark, chosen.score, difficulty, language),
     outcomeForecast,
+    boardBefore: [...board],
+    aiMark,
+    difficulty,
   };
 }
 

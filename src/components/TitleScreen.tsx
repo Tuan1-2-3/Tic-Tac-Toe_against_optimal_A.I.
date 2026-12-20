@@ -18,12 +18,14 @@ interface TitleScreenProps {
   playMode: PlayMode;
   difficulty: Difficulty;
   playerMark: PlayerMark;
+  firstTurn2P: PlayerMark;
   theme: BoardTheme;
   language: Language;
   stats: GameStats;
   onChangePlayMode: (mode: PlayMode) => void;
   onChangeDifficulty: (difficulty: Difficulty) => void;
   onChangePlayerMark: (mark: PlayerMark) => void;
+  onChangeFirstTurn2P: (mark: PlayerMark) => void;
   onChangeTheme: (theme: BoardTheme) => void;
   onChangeLanguage: (language: Language) => void;
   onStartGame: () => void;
@@ -36,12 +38,14 @@ export function TitleScreen({
   playMode,
   difficulty,
   playerMark,
+  firstTurn2P,
   theme,
   language,
   stats,
   onChangePlayMode,
   onChangeDifficulty,
   onChangePlayerMark,
+  onChangeFirstTurn2P,
   onChangeTheme,
   onChangeLanguage,
   onStartGame,
@@ -59,12 +63,10 @@ export function TitleScreen({
         <div className="flex items-center gap-3">
           {stats.totalGames > 0 ? (
             <div className="flex items-center gap-2 font-mono tabular-nums text-xs sm:text-sm">
-              <span>
-                {stats.totalGames} {t.gamesCountUnit}
-              </span>
+              <span>{t.formatGamesCount(stats.totalGames)}</span>
               <span aria-hidden="true">·</span>
               <span className="text-[var(--accent-win)] font-medium">
-                {stats.wins} {t.winsCountSuffix}
+                {t.formatWinsCount(stats.wins)}
               </span>
               <span aria-hidden="true">·</span>
               <span>
@@ -171,18 +173,60 @@ export function TitleScreen({
           <hr className="border-[var(--border-color)]" />
 
           {playMode === 'local_2p' ? (
-            <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-4 space-y-2">
-              <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[var(--mark-o)]" aria-hidden="true" />
-                {t.local2pBannerTitle}
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-4 space-y-2">
+                <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[var(--mark-o)]" aria-hidden="true" />
+                  {t.local2pBannerTitle}
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  {t.local2pBannerDescPre}
+                  <strong className="text-[var(--mark-x)]">X</strong>
+                  {t.local2pBannerDescMid}
+                  <strong className="text-[var(--mark-o)]">O</strong>
+                  {t.local2pBannerDescPost}
+                </p>
               </div>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                {t.local2pBannerDescPre}
-                <strong className="text-[var(--mark-x)]">X</strong>
-                {t.local2pBannerDescMid}
-                <strong className="text-[var(--mark-o)]">O</strong>
-                {t.local2pBannerDescPost}
-              </p>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t.openingMark2P}
+                  </h2>
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {firstTurn2P === 'X' ? t.p1First : t.p2First}
+                  </span>
+                </div>
+                <div
+                  className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--bg-track)] rounded-xl"
+                  role="group"
+                  aria-label={t.openingMark2P}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={firstTurn2P === 'X'}
+                    onClick={() => onChangeFirstTurn2P('X')}
+                    className={`py-2.5 px-3 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                      firstTurn2P === 'X'
+                        ? 'bg-[var(--bg-surface)] text-[var(--mark-x)] shadow-sm font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {t.p1MarkLabel}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={firstTurn2P === 'O'}
+                    onClick={() => onChangeFirstTurn2P('O')}
+                    className={`py-2.5 px-3 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                      firstTurn2P === 'O'
+                        ? 'bg-[var(--bg-surface)] text-[var(--mark-o)] shadow-sm font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {t.p2MarkLabel}
+                  </button>
+                </div>
+              </div>
             </div>
           ) : (
             <>

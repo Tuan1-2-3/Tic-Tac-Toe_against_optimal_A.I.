@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeBoardForPlayer, chooseAiMove } from './ai';
+import { analyzeBoardForPlayer, chooseAiMove, describeMoveReason } from './ai';
 import {
   checkWinner,
   createEmptyBoard,
@@ -17,7 +17,10 @@ import {
   createInitialStats,
   createLocal2PStats,
   createTournamentSession,
+  filterMatchesByDifficulty,
+  getTournamentDifficultyStats,
   isValidPlayMode,
+  MAX_RECENT_MATCHES,
   recordLocal2PMatch,
   recordMatchResult,
   recordTournamentMatch,
@@ -318,4 +321,70 @@ test('Bilingual i18n supports both Vietnamese and English across AI insights and
 
   const enAiMove = chooseAiMove(board, 'O', 'unbeatable', () => 0.5, 'en');
   assert.ok(enAiMove?.reason.includes('row 2, col 3'));
+});
+
+test('Per-difficulty tournament streaks isolate Easy from Unbeatable and dynamic AI reason switches language', () => {
+  let session = createTournamentSession();
+  session = recordTournamentMatch(session, 'win', 'easy');
+  session = recordTournamentMatch(session, 'win', 'easy');
+  assert.equal(getTournamentDifficultyStats(session, 'easy').winStreak, 2);
+  assert.equal(getTournamentDifficultyStats(session, 'unbeatable').winStreak, 0);
+
+  session = recordTournamentMatch(session, 'win', 'unbeatable');
+  assert.equal(getTournamentDifficultyStats(session, 'unbeatable').winStreak, 1);
+  assert.equal(getTournamentDifficultyStats(session, 'easy').bestWinStreak, 2);
+
+  // Dynamic AI move reason switching from vi to en
+  const board: BoardState = ['X', 'X', null, 'O', 'O', null, null, null, null];
+  const decision = chooseAiMove(board, 'O', 'unbeatable', () => 0.5, 'vi');
+  assert.ok(decision !== null);
+  const enReason = describeMoveReason(
+    decision.boardBefore,
+    decision.index,
+    decision.aiMark,
+    decision.score,
+    decision.difficulty,
+    'en'
+  );
+  assert.ok(enReason.includes('row 2, col 3'));
+});
+
+test('Difficulty filtering, 100-match cap, and English singular/plural formatting work correctly', () => {
+  assert.equal(MAX_RECENT_MATCHES, 100);
+  const en = getTranslations('en');
+  assert.equal(en.modalRecordFull(1, 0, 1), '1 Win · 0 Draws · 1 Loss');
+  assert.equal(en.modalRecordFull(2, 1, 0), '2 Wins · 1 Draw · 0 Losses');
+  assert.equal(en.formatGamesCount(1), '1 game');
+  assert.equal(en.formatGamesCount(3), '3 games');
+  assert.equal(en.formatWinsCount(1), '1 win');
+  assert.equal(en.formatWinsCount(4), '4 wins');
+
+  const sample: MatchRecord[] = [
+    {
+      id: '1',
+      outcome: 'win',
+      difficulty: 'easy',
+      playerMark: 'X',
+      movesCount: 5,
+      durationSec: 4,
+      timestamp: 1,
+      boardSnapshot: createEmptyBoard(),
+      winningLine: [0, 1, 2],
+    },
+    {
+      id: '2',
+      outcome: 'draw',
+      difficulty: 'unbeatable',
+      playerMark: 'X',
+      movesCount: 9,
+      durationSec: 8,
+      timestamp: 2,
+      boardSnapshot: createEmptyBoard(),
+      winningLine: null,
+    },
+  ];
+  assert.equal(filterMatchesByDifficulty(sample, 'all').length, 2);
+  assert.equal(filterMatchesByDifficulty(sample, 'easy').length, 1);
+  assert.equal(filterMatchesByDifficulty(sample, 'medium').length, 0);
+  assert.equal(filterMatchesByDifficulty(sample, 'unbeatable').length, 1);
 });

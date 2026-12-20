@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { BarChart3, Palette, RotateCcw, Trash2, Trophy, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Eye, Palette, RotateCcw, Trash2, Trophy, Users } from 'lucide-react';
 import { getTranslations } from '../game/i18n';
 import {
   calculateUnbeatenRate,
   calculateWinRate,
+  filterMatchesByDifficulty,
   getDifficultyLabel,
+  getTournamentDifficultyStats,
 } from '../game/stats';
 import { BOARD_THEMES } from '../game/themes';
 import type {
@@ -14,6 +16,7 @@ import type {
   Language,
   Local2PStats,
   MatchOutcome,
+  MatchRecord,
   PlayMode,
   PlayerMark,
   TournamentSessionState,
@@ -38,6 +41,7 @@ interface StatsPanelProps {
   onResetTournament: () => void;
   onResetLocal2P: () => void;
   onResetStats: () => void;
+  onReplayMatch: (match: MatchRecord) => void;
 }
 
 const PLAY_MODE_IDS: readonly PlayMode[] = ['solo_ai', 'tournament', 'local_2p'];
@@ -72,9 +76,24 @@ export function StatsPanel({
   onResetTournament,
   onResetLocal2P,
   onResetStats,
+  onReplayMatch,
 }: StatsPanelProps) {
   const t = getTranslations(language);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
+
+  useEffect(() => {
+    if (playMode === 'local_2p') {
+      setConfirmingReset(false);
+    }
+  }, [playMode]);
+
+  const filteredMatches = useMemo(
+    () => filterMatchesByDifficulty(stats.recentMatches, difficultyFilter),
+    [stats.recentMatches, difficultyFilter]
+  );
+
+  const activeTourney = getTournamentDifficultyStats(tournamentSession, difficulty);
 
   const winRate = calculateWinRate(stats.wins, stats.totalGames);
   const unbeatenRate = calculateUnbeatenRate(stats.wins, stats.draws, stats.totalGames);
@@ -152,7 +171,7 @@ export function StatsPanel({
               <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-[var(--accent-win)] shrink-0" aria-hidden="true" />
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t.tournamentStreakTitle}
+                  {t.tournamentStreakTitle} · {t.difficulties[difficulty].shortLabel}
                 </span>
               </div>
               {tournamentSession.gamesPlayed > 0 && (
@@ -172,25 +191,25 @@ export function StatsPanel({
                   data-testid="tournament-streak"
                   className="font-mono text-2xl font-bold text-[var(--accent-win)] tabular-nums"
                 >
-                  {tournamentSession.winStreak}
+                  {activeTourney.winStreak}
                 </span>
                 <span className="text-xs text-[var(--text-secondary)]">{t.consecutiveWins}</span>
               </div>
               <div className="text-xs text-[var(--text-secondary)] font-sans">
                 {t.sessionBest}{' '}
                 <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                  {tournamentSession.bestWinStreak}
+                  {activeTourney.bestWinStreak}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-1.5 border-t border-[var(--accent-win-border)]">
-              <span>{t.currentSessionGames(tournamentSession.gamesPlayed)}</span>
+              <span>{t.currentSessionGames(activeTourney.gamesPlayed)}</span>
               <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {t.wdlShort(
-                  tournamentSession.wins,
-                  tournamentSession.draws,
-                  tournamentSession.losses
+                  activeTourney.wins,
+                  activeTourney.draws,
+                  activeTourney.losses
                 )}
               </span>
             </div>
@@ -376,7 +395,7 @@ export function StatsPanel({
             </h2>
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                {local2PStats.gamesPlayed} {t.gamesCountUnit}
+                {t.formatGamesCount(local2PStats.gamesPlayed)}
               </span>
               {local2PStats.gamesPlayed > 0 && (
                 <button
@@ -543,8 +562,39 @@ export function StatsPanel({
 
           <hr className="border-[var(--border-color)]" />
 
+          {/* Difficulty Filter for Trend Chart & Match History */}
+          {stats.recentMatches.length > 0 && (
+            <div
+              className="grid grid-cols-4 gap-1 p-1 bg-[var(--bg-track)] rounded-xl"
+              role="group"
+              aria-label={t.byDifficultyTitle}
+            >
+              {(['all', 'easy', 'medium', 'unbeatable'] as const).map((filterId) => {
+                const active = difficultyFilter === filterId;
+                const label =
+                  filterId === 'all' ? t.filterAll : t.difficulties[filterId].shortLabel;
+                return (
+                  <button
+                    key={filterId}
+                    type="button"
+                    data-history-filter={filterId}
+                    aria-pressed={active}
+                    onClick={() => setDifficultyFilter(filterId)}
+                    className={`py-1.5 px-1.5 text-[11px] font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Win/Loss/Draw Trend Chart (Last 10 Games) */}
-          <TrendChart recentMatches={stats.recentMatches} language={language} />
+          <TrendChart recentMatches={filteredMatches} language={language} />
 
           <hr className="border-[var(--border-color)]" />
 
@@ -592,38 +642,48 @@ export function StatsPanel({
 
             {stats.recentMatches.length === 0 ? (
               <p className="text-xs text-[var(--text-subtle)] py-2">{t.emptyHistoryMsg}</p>
+            ) : filteredMatches.length === 0 ? (
+              <p className="text-xs text-[var(--text-subtle)] py-2">{t.filterEmptyMsg}</p>
             ) : (
-              <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1" aria-label={t.recentHistoryTitle}>
-                {stats.recentMatches.slice(0, 6).map((match) => {
-                  return (
-                    <li
-                      key={match.id}
-                      className="flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-color)] text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={getOutcomeClass(match.outcome)}>
-                          {t.outcomes[match.outcome]}
-                        </span>
-                        <span aria-hidden="true" className="text-[var(--text-subtle)]">
-                          ·
-                        </span>
-                        <span className="text-[var(--text-secondary)] truncate">
-                          {t.difficulties[match.difficulty].shortLabel}
-                        </span>
-                        <span aria-hidden="true" className="text-[var(--text-subtle)]">
-                          ·
-                        </span>
-                        <span className="text-[var(--text-muted)]">
-                          {t.historyMark(match.playerMark)}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[var(--text-muted)] tabular-nums shrink-0">
-                        {t.historyMovesSec(match.movesCount, match.durationSec)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="space-y-1.5">
+                <p className="text-[11px] text-[var(--text-subtle)]">{t.replayHint}</p>
+                <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1" aria-label={t.recentHistoryTitle}>
+                  {filteredMatches.slice(0, 12).map((match) => {
+                    return (
+                      <li key={match.id}>
+                        <button
+                          type="button"
+                          onClick={() => onReplayMatch(match)}
+                          aria-label={`${t.outcomes[match.outcome]} · ${t.difficulties[match.difficulty].shortLabel} · ${t.replayAria}`}
+                          className="w-full flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-color)] hover:border-[var(--border-cell-hover)] hover:bg-[var(--bg-surface-hover)] text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={getOutcomeClass(match.outcome)}>
+                              {t.outcomes[match.outcome]}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--text-subtle)]">
+                              ·
+                            </span>
+                            <span className="text-[var(--text-secondary)] truncate">
+                              {t.difficulties[match.difficulty].shortLabel}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--text-subtle)]">
+                              ·
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {t.historyMark(match.playerMark)}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                            {t.historyMovesSec(match.movesCount, match.durationSec)}
+                            <Eye className="w-3 h-3 text-[var(--text-subtle)]" aria-hidden="true" />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
         </>

@@ -1,6 +1,7 @@
-import { Eye, RotateCcw, Scale, ShieldAlert, Trophy, Users } from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowLeftRight, Eye, RotateCcw, Scale, ShieldAlert, Trophy, Users } from 'lucide-react';
 import { getTranslations } from '../game/i18n';
-import { getDifficultyLabel } from '../game/stats';
+import { getDifficultyLabel, getTournamentDifficultyStats } from '../game/stats';
 import type {
   GameStats,
   Language,
@@ -18,6 +19,7 @@ interface RoundSummaryModalProps {
   tournamentSession: TournamentSessionState;
   local2PStats: Local2PStats;
   onPlayAgain: () => void;
+  onSwapMarks: () => void;
   onInspectBoard: () => void;
 }
 
@@ -29,6 +31,7 @@ export function RoundSummaryModal({
   tournamentSession,
   local2PStats,
   onPlayAgain,
+  onSwapMarks,
   onInspectBoard,
 }: RoundSummaryModalProps) {
   const t = getTranslations(language);
@@ -37,6 +40,21 @@ export function RoundSummaryModal({
   const isDraw = match.outcome === 'draw';
   const isWin = match.outcome === 'win';
   const diffLabel = getDifficultyLabel(match.difficulty, language);
+  const diffTourney = getTournamentDifficultyStats(tournamentSession, match.difficulty);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Enter') {
+        const active = document.activeElement;
+        if (active instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        onPlayAgain();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onPlayAgain]);
 
   const title = is2P
     ? isDraw
@@ -66,6 +84,9 @@ export function RoundSummaryModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="round-summary-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onInspectBoard();
+      }}
     >
       <div className="w-full max-w-md bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-strong)] shadow-xl p-6 sm:p-7 space-y-5 animate-settle-in">
         <div className="flex items-start gap-4">
@@ -130,7 +151,7 @@ export function RoundSummaryModal({
             <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3">
               <div className="text-xs text-[var(--text-muted)]">{t.modalTournamentStreakTile}</div>
               <div className="mt-0.5 font-mono text-xl font-semibold text-[var(--accent-win)] tabular-nums">
-                {tournamentSession.winStreak}
+                {diffTourney.winStreak}
               </div>
             </div>
           ) : (
@@ -156,12 +177,14 @@ export function RoundSummaryModal({
             </>
           ) : isTournament ? (
             <>
-              <span>{t.modalTournamentSessionLine(tournamentSession.bestWinStreak)}</span>
+              <span>
+                {t.modalTournamentSessionLine(diffTourney.bestWinStreak)} · {t.difficulties[match.difficulty].shortLabel}
+              </span>
               <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {t.modalRecordFull(
-                  tournamentSession.wins,
-                  tournamentSession.draws,
-                  tournamentSession.losses
+                  diffTourney.wins,
+                  diffTourney.draws,
+                  diffTourney.losses
                 )}
               </span>
             </>
@@ -176,24 +199,35 @@ export function RoundSummaryModal({
         </div>
 
         {/* Primary & Secondary Actions */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="space-y-2">
           <button
             type="button"
             data-start="true"
             onClick={onPlayAgain}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-sm hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-sm hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>{isTournament ? t.modalNextRound : t.modalPlayAgain}</span>
           </button>
-          <button
-            type="button"
-            onClick={onInspectBoard}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
-          >
-            <Eye className="w-4 h-4" aria-hidden="true" />
-            <span>{t.modalInspectBoard}</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-swap-marks="true"
+              onClick={onSwapMarks}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs sm:text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.modalSwapMarks}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onInspectBoard}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs sm:text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+            >
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.modalInspectBoard}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

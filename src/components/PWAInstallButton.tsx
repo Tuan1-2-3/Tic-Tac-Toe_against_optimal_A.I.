@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy, Download, Share2, Smartphone, X } from 'lucide-react';
 import { getTranslations } from '../game/i18n';
 import type { Language } from '../game/types';
@@ -14,6 +14,19 @@ export function PWAInstallButton({ variant = 'header', language = 'vi' }: PWAIns
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+
+  useEffect(() => {
+    if (!showGuide) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowGuide(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGuide]);
 
   if (isInstalled) {
     return null;
@@ -24,17 +37,42 @@ export function PWAInstallButton({ variant = 'header', language = 'vi' }: PWAIns
       const accepted = await install();
       if (accepted) return;
     }
+    setCopyError(false);
     setShowGuide(true);
   };
 
   const handleCopyLink = async () => {
     if (typeof window === 'undefined') return;
+    const url = window.location.href;
+    setCopyError(false);
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+        return;
+      }
+      throw new Error('Clipboard API unavailable');
     } catch {
-      // Ignore clipboard permission errors
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = url;
+        textArea.setAttribute('readonly', '');
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        if (ok) {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 2000);
+        } else {
+          setCopyError(true);
+        }
+      } catch {
+        setCopyError(true);
+      }
     }
   };
 
@@ -61,6 +99,9 @@ export function PWAInstallButton({ variant = 'header', language = 'vi' }: PWAIns
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-install-guide-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowGuide(false);
+          }}
         >
           <div className="w-full max-w-md bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-strong)] shadow-xl p-6 space-y-4 animate-settle-in">
             <div className="flex items-start justify-between gap-3">
@@ -135,6 +176,11 @@ export function PWAInstallButton({ variant = 'header', language = 'vi' }: PWAIns
                 {t.closeBtn}
               </button>
             </div>
+            {copyError && (
+              <p className="text-xs text-[var(--accent-loss)]" role="alert">
+                {t.pwaCopyFailed}
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -12,13 +12,14 @@ import {
 import { GameBoard } from './components/GameBoard';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
 import { MarkIcon } from './components/MarkIcon';
+import { MatchReplayModal } from './components/MatchReplayModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RoundSummaryModal } from './components/RoundSummaryModal';
 import { StatsPanel } from './components/StatsPanel';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryParticles } from './components/VictoryParticles';
-import { analyzeBoardForPlayer, chooseAiMove } from './game/ai';
+import { analyzeBoardForPlayer, chooseAiMove, describeMoveReason } from './game/ai';
 import { getTranslations, isValidLanguage } from './game/i18n';
 import {
   checkWinner,
@@ -32,13 +33,16 @@ import {
   createLocal2PStats,
   createTournamentSession,
   getDifficultyLabel,
+  getTournamentDifficultyStats,
   isValidPlayMode,
+  loadLocal2PStats,
   loadStoredStats,
   loadTournamentSession,
   PREFS_STORAGE_KEY,
   recordLocal2PMatch,
   recordMatchResult,
   recordTournamentMatch,
+  saveLocal2PStats,
   saveStoredStats,
   saveTournamentSession,
 } from './game/stats';
@@ -157,7 +161,8 @@ export default function App() {
   const [tournamentSession, setTournamentSession] = useState<TournamentSessionState>(() =>
     loadTournamentSession()
   );
-  const [local2PStats, setLocal2PStats] = useState<Local2PStats>(() => createLocal2PStats());
+  const [local2PStats, setLocal2PStats] = useState<Local2PStats>(() => loadLocal2PStats());
+  const [replayMatch, setReplayMatch] = useState<MatchRecord | null>(null);
 
   const boardWrapperRef = useRef<HTMLDivElement | null>(null);
   const roundStartRef = useRef<number>(Date.now());
@@ -165,6 +170,16 @@ export default function App() {
   const modalTimerRef = useRef<number | null>(null);
   const invalidCellTimerRef = useRef<number | null>(null);
   const roundRecordedRef = useRef<boolean>(false);
+  const languageRef = useRef<Language>(language);
+  const mutedRef = useRef<boolean>(muted);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
 
   const is2P = playMode === 'local_2p';
   const isTournament = playMode === 'tournament';
@@ -215,7 +230,7 @@ export default function App() {
     savePreferences({ playMode, difficulty, playerMark, theme, language, muted });
   }, [playMode, difficulty, playerMark, theme, language, muted]);
 
-  // Persist match statistics & tournament session
+  // Persist match statistics, tournament session & local 2P stats
   useEffect(() => {
     saveStoredStats(stats);
   }, [stats]);
@@ -223,6 +238,10 @@ export default function App() {
   useEffect(() => {
     saveTournamentSession(tournamentSession);
   }, [tournamentSession]);
+
+  useEffect(() => {
+    saveLocal2PStats(local2PStats);
+  }, [local2PStats]);
 
   const clearPendingTimers = useCallback(() => {
     if (aiTimerRef.current !== null) {
@@ -318,15 +337,15 @@ export default function App() {
       } else {
         setStats((prev) => recordMatchResult(prev, record));
         if (activeMode === 'tournament') {
-          setTournamentSession((prev) => recordTournamentMatch(prev, outcome));
+          setTournamentSession((prev) => recordTournamentMatch(prev, outcome, activeDifficulty));
         }
         if (outcome === 'win') {
-          playWinSound(muted);
+          playWinSound(mutedRef.current);
           setVictoryBurstKey((prev) => prev + 1);
         } else if (outcome === 'draw') {
-          playDrawSound(muted);
+          playDrawSound(mutedRef.current);
         } else {
-          playLossSound(muted);
+          playLossSound(mutedRef.current);
         }
       }
 
@@ -334,14 +353,12 @@ export default function App() {
         setIsSummaryModalOpen(true);
       }, 420);
     },
-    [muted]
+    []
   );
 
   const startNewRound = useCallback(
     (
       nextMode: PlayMode = playMode,
-      nextDifficulty: Difficulty = difficulty,
-      nextPlayerMark: PlayerMark = playerMark,
       nextFirst2P: PlayerMark = firstTurn2P
     ) => {
       clearPendingTimers();
@@ -358,6 +375,7 @@ export default function App() {
       setIsDraw(false);
       setLastMatchRecord(null);
       setIsSummaryModalOpen(false);
+      setReplayMatch(null);
       setInvalidCellIndex(null);
       setVictoryBurstKey(0);
       setScreenState('playing');
@@ -365,16 +383,13 @@ export default function App() {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
-
-      void nextDifficulty;
-      void nextPlayerMark;
     },
-    [clearPendingTimers, difficulty, firstTurn2P, playMode, playerMark]
+    [clearPendingTimers, firstTurn2P, playMode]
   );
 
   const handleStartFromTitle = useCallback(() => {
-    startNewRound(playMode, difficulty, playerMark, firstTurn2P);
-  }, [difficulty, firstTurn2P, playMode, playerMark, startNewRound]);
+    startNewRound(playMode, firstTurn2P);
+  }, [firstTurn2P, playMode, startNewRound]);
 
   const handleCellClick = useCallback(
     (index: number) => {
@@ -397,7 +412,7 @@ export default function App() {
       nextBoard[index] = placingMark;
       setBoard(nextBoard);
       setLastMoveIndex(index);
-      playMoveSound(placingMark === 'X', muted);
+      playMoveSound(is2P ? placingMark === 'X' : true, muted);
 
       const win = checkWinner(nextBoard);
       if (win !== null) {
@@ -444,7 +459,7 @@ export default function App() {
     const delayMs = board.every((c) => c === null) ? 260 : 340;
 
     aiTimerRef.current = window.setTimeout(() => {
-      const decision = chooseAiMove(board, aiMark, difficulty, Math.random, language);
+      const decision = chooseAiMove(board, aiMark, difficulty, Math.random, languageRef.current);
       if (!decision) {
         setIsAiThinking(false);
         return;
@@ -456,7 +471,7 @@ export default function App() {
       setLastMoveIndex(decision.index);
       setLastAiDecision(decision);
       setIsAiThinking(false);
-      playMoveSound(false, muted);
+      playMoveSound(false, mutedRef.current);
 
       const win = checkWinner(nextBoard);
       if (win !== null) {
@@ -486,8 +501,6 @@ export default function App() {
     finalizeRound,
     is2P,
     isGameOver,
-    language,
-    muted,
     playMode,
     playerMark,
     screenState,
@@ -497,41 +510,53 @@ export default function App() {
     (nextMode: PlayMode) => {
       setPlayMode(nextMode);
       if (screenState !== 'title') {
-        startNewRound(nextMode, difficulty, playerMark, firstTurn2P);
+        startNewRound(nextMode, firstTurn2P);
       }
     },
-    [difficulty, firstTurn2P, playerMark, screenState, startNewRound]
+    [firstTurn2P, screenState, startNewRound]
   );
 
   const handleChangeDifficulty = useCallback(
     (nextDifficulty: Difficulty) => {
       setDifficulty(nextDifficulty);
       if (screenState !== 'title') {
-        startNewRound(playMode, nextDifficulty, playerMark, firstTurn2P);
+        startNewRound(playMode, firstTurn2P);
       }
     },
-    [firstTurn2P, playMode, playerMark, screenState, startNewRound]
+    [firstTurn2P, playMode, screenState, startNewRound]
   );
 
   const handleChangePlayerMark = useCallback(
     (nextMark: PlayerMark) => {
       setPlayerMark(nextMark);
       if (screenState !== 'title') {
-        startNewRound(playMode, difficulty, nextMark, firstTurn2P);
+        startNewRound(playMode, firstTurn2P);
       }
     },
-    [difficulty, firstTurn2P, playMode, screenState, startNewRound]
+    [firstTurn2P, playMode, screenState, startNewRound]
   );
 
   const handleChangeFirstTurn2P = useCallback(
     (nextMark: PlayerMark) => {
       setFirstTurn2P(nextMark);
       if (screenState !== 'title') {
-        startNewRound(playMode, difficulty, playerMark, nextMark);
+        startNewRound(playMode, nextMark);
       }
     },
-    [difficulty, playMode, playerMark, screenState, startNewRound]
+    [playMode, screenState, startNewRound]
   );
+
+  const handleSwapMarks = useCallback(() => {
+    if (is2P) {
+      const nextFirst = getOpponentMark(firstTurn2P);
+      setFirstTurn2P(nextFirst);
+      startNewRound(playMode, nextFirst);
+    } else {
+      const nextPlayer = getOpponentMark(playerMark);
+      setPlayerMark(nextPlayer);
+      startNewRound(playMode, firstTurn2P);
+    }
+  }, [firstTurn2P, is2P, playMode, playerMark, startNewRound]);
 
   const handleResetTournament = useCallback(() => {
     const fresh = createTournamentSession();
@@ -540,7 +565,9 @@ export default function App() {
   }, []);
 
   const handleResetLocal2P = useCallback(() => {
-    setLocal2PStats(createLocal2PStats());
+    const fresh = createLocal2PStats();
+    setLocal2PStats(fresh);
+    saveLocal2PStats(fresh);
   }, []);
 
   const handleResetStats = useCallback(() => {
@@ -553,6 +580,7 @@ export default function App() {
     clearPendingTimers();
     setIsAiThinking(false);
     setIsSummaryModalOpen(false);
+    setReplayMatch(null);
     setVictoryBurstKey(0);
     setScreenState('title');
   }, [clearPendingTimers]);
@@ -560,15 +588,36 @@ export default function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
 
+      const anyDialogOpen = document.querySelector('[role="dialog"]') !== null;
+
       if (screenState === 'title') {
+        if (anyDialogOpen) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleStartFromTitle();
         }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (replayMatch) {
+          setReplayMatch(null);
+        } else if (isSummaryModalOpen) {
+          setIsSummaryModalOpen(false);
+        } else if (!anyDialogOpen) {
+          handleReturnToTitle();
+        }
+        return;
+      }
+
+      if (anyDialogOpen) {
         return;
       }
 
@@ -588,12 +637,6 @@ export default function App() {
       } else if (lower === 'm') {
         e.preventDefault();
         setMuted((prev) => !prev);
-      } else if (e.key === 'Escape') {
-        if (isSummaryModalOpen) {
-          setIsSummaryModalOpen(false);
-        } else {
-          handleReturnToTitle();
-        }
       }
     };
 
@@ -604,6 +647,7 @@ export default function App() {
     handleReturnToTitle,
     handleStartFromTitle,
     isSummaryModalOpen,
+    replayMatch,
     screenState,
     startNewRound,
   ]);
@@ -623,12 +667,14 @@ export default function App() {
           playMode={playMode}
           difficulty={difficulty}
           playerMark={playerMark}
+          firstTurn2P={firstTurn2P}
           theme={theme}
           language={language}
           stats={stats}
           onChangePlayMode={setPlayMode}
           onChangeDifficulty={setDifficulty}
           onChangePlayerMark={setPlayerMark}
+          onChangeFirstTurn2P={setFirstTurn2P}
           onChangeTheme={setTheme}
           onChangeLanguage={setLanguage}
           onStartGame={handleStartFromTitle}
@@ -686,7 +732,9 @@ export default function App() {
             >
               <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.headerTournamentStreak}</span>
-              <span className="font-mono tabular-nums">{tournamentSession.winStreak}</span>
+              <span className="font-mono tabular-nums">
+                {getTournamentDifficultyStats(tournamentSession, difficulty).winStreak}
+              </span>
             </div>
           )}
 
@@ -876,7 +924,14 @@ export default function App() {
                   {isAiThinking
                     ? t.aiThinkingDesc
                     : lastAiDecision
-                      ? lastAiDecision.reason
+                      ? describeMoveReason(
+                          lastAiDecision.boardBefore,
+                          lastAiDecision.index,
+                          lastAiDecision.aiMark,
+                          lastAiDecision.score,
+                          lastAiDecision.difficulty,
+                          language
+                        )
                       : playerMark === 'X'
                         ? t.playerOpeningDesc
                         : t.aiOpeningDesc}
@@ -906,6 +961,7 @@ export default function App() {
             onResetTournament={handleResetTournament}
             onResetLocal2P={handleResetLocal2P}
             onResetStats={handleResetStats}
+            onReplayMatch={setReplayMatch}
           />
         </div>
       </div>
@@ -927,6 +983,15 @@ export default function App() {
       {/* Offline Status Toast */}
       <OfflineIndicator language={language} />
 
+      {/* Match History Replay Modal */}
+      {replayMatch && (
+        <MatchReplayModal
+          match={replayMatch}
+          language={language}
+          onClose={() => setReplayMatch(null)}
+        />
+      )}
+
       {/* Post-Match Summary Modal */}
       {isSummaryModalOpen && lastMatchRecord && (
         <RoundSummaryModal
@@ -937,6 +1002,7 @@ export default function App() {
           tournamentSession={tournamentSession}
           local2PStats={local2PStats}
           onPlayAgain={() => startNewRound()}
+          onSwapMarks={handleSwapMarks}
           onInspectBoard={() => setIsSummaryModalOpen(false)}
         />
       )}

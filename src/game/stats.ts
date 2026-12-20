@@ -13,6 +13,8 @@ import type {
 export const STATS_STORAGE_KEY = 'ttt_ai_stats_v1';
 export const PREFS_STORAGE_KEY = 'ttt_ai_prefs_v1';
 export const TOURNAMENT_SESSION_KEY = 'ttt_tournament_session_v1';
+export const LOCAL_2P_STORAGE_KEY = 'ttt_local_2p_stats_v1';
+export const MAX_RECENT_MATCHES = 100;
 
 export function createInitialStats(): GameStats {
   return {
@@ -63,7 +65,7 @@ export function recordMatchResult(prev: GameStats, match: MatchRecord): GameStat
         losses: diffStats.losses + (isLoss ? 1 : 0),
       },
     },
-    recentMatches: [match, ...prev.recentMatches].slice(0, 12),
+    recentMatches: [match, ...prev.recentMatches].slice(0, MAX_RECENT_MATCHES),
   };
 }
 
@@ -207,7 +209,7 @@ export function isValidPlayMode(value: unknown): value is PlayMode {
   return value === 'solo_ai' || value === 'tournament' || value === 'local_2p';
 }
 
-export function createTournamentSession(): TournamentSessionState {
+function createEmptyTournamentDifficultyStreak() {
   return {
     gamesPlayed: 0,
     wins: 0,
@@ -218,11 +220,43 @@ export function createTournamentSession(): TournamentSessionState {
   };
 }
 
+export function createTournamentSession(): TournamentSessionState {
+  return {
+    gamesPlayed: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    winStreak: 0,
+    bestWinStreak: 0,
+    byDifficulty: {
+      easy: createEmptyTournamentDifficultyStreak(),
+      medium: createEmptyTournamentDifficultyStreak(),
+      unbeatable: createEmptyTournamentDifficultyStreak(),
+    },
+  };
+}
+
+export function getTournamentDifficultyStats(
+  session: TournamentSessionState,
+  difficulty: Difficulty
+) {
+  return session.byDifficulty?.[difficulty] ?? createEmptyTournamentDifficultyStreak();
+}
+
 export function recordTournamentMatch(
   prev: TournamentSessionState,
-  outcome: MatchOutcome
+  outcome: MatchOutcome,
+  difficulty: Difficulty = 'medium'
 ): TournamentSessionState {
   const nextStreak = outcome === 'win' ? prev.winStreak + 1 : 0;
+  const prevByDiff = prev.byDifficulty ?? {
+    easy: createEmptyTournamentDifficultyStreak(),
+    medium: createEmptyTournamentDifficultyStreak(),
+    unbeatable: createEmptyTournamentDifficultyStreak(),
+  };
+  const diffPrev = prevByDiff[difficulty] ?? createEmptyTournamentDifficultyStreak();
+  const nextDiffStreak = outcome === 'win' ? diffPrev.winStreak + 1 : 0;
+
   return {
     gamesPlayed: prev.gamesPlayed + 1,
     wins: prev.wins + (outcome === 'win' ? 1 : 0),
@@ -230,6 +264,17 @@ export function recordTournamentMatch(
     losses: prev.losses + (outcome === 'loss' ? 1 : 0),
     winStreak: nextStreak,
     bestWinStreak: Math.max(prev.bestWinStreak, nextStreak),
+    byDifficulty: {
+      ...prevByDiff,
+      [difficulty]: {
+        gamesPlayed: diffPrev.gamesPlayed + 1,
+        wins: diffPrev.wins + (outcome === 'win' ? 1 : 0),
+        draws: diffPrev.draws + (outcome === 'draw' ? 1 : 0),
+        losses: diffPrev.losses + (outcome === 'loss' ? 1 : 0),
+        winStreak: nextDiffStreak,
+        bestWinStreak: Math.max(diffPrev.bestWinStreak, nextDiffStreak),
+      },
+    },
   };
 }
 
@@ -242,9 +287,18 @@ export function loadTournamentSession(): TournamentSessionState {
     if (typeof parsed.winStreak !== 'number' || typeof parsed.gamesPlayed !== 'number') {
       return createTournamentSession();
     }
+    const base = createTournamentSession();
     return {
-      ...createTournamentSession(),
+      ...base,
       ...parsed,
+      byDifficulty: {
+        easy: { ...base.byDifficulty!.easy, ...(parsed.byDifficulty?.easy ?? {}) },
+        medium: { ...base.byDifficulty!.medium, ...(parsed.byDifficulty?.medium ?? {}) },
+        unbeatable: {
+          ...base.byDifficulty!.unbeatable,
+          ...(parsed.byDifficulty?.unbeatable ?? {}),
+        },
+      },
     };
   } catch {
     return createTournamentSession();
@@ -269,6 +323,40 @@ export function createLocal2PStats(): Local2PStats {
   };
 }
 
+export function loadLocal2PStats(): Local2PStats {
+  if (typeof window === 'undefined') return createLocal2PStats();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_2P_STORAGE_KEY);
+    if (!raw) return createLocal2PStats();
+    const parsed = JSON.parse(raw) as Partial<Local2PStats>;
+    if (
+      typeof parsed.gamesPlayed !== 'number' ||
+      typeof parsed.xWins !== 'number' ||
+      typeof parsed.oWins !== 'number' ||
+      typeof parsed.draws !== 'number'
+    ) {
+      return createLocal2PStats();
+    }
+    return {
+      gamesPlayed: parsed.gamesPlayed,
+      xWins: parsed.xWins,
+      oWins: parsed.oWins,
+      draws: parsed.draws,
+    };
+  } catch {
+    return createLocal2PStats();
+  }
+}
+
+export function saveLocal2PStats(stats: Local2PStats): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_2P_STORAGE_KEY, JSON.stringify(stats));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function recordLocal2PMatch(
   prev: Local2PStats,
   winner: PlayerMark | null
@@ -279,4 +367,12 @@ export function recordLocal2PMatch(
     oWins: prev.oWins + (winner === 'O' ? 1 : 0),
     draws: prev.draws + (winner === null ? 1 : 0),
   };
+}
+
+export function filterMatchesByDifficulty(
+  matches: readonly MatchRecord[],
+  filter: Difficulty | 'all'
+): MatchRecord[] {
+  if (filter === 'all') return [...matches];
+  return matches.filter((m) => m.difficulty === filter);
 }

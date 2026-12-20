@@ -9,6 +9,15 @@ export type Language = 'vi' | 'en';
 export type GameScreenState = 'title' | 'playing' | 'round_summary';
 export type MatchOutcome = 'win' | 'loss' | 'draw';
 
+export interface TournamentDifficultyStreak {
+  gamesPlayed: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  winStreak: number;
+  bestWinStreak: number;
+}
+
 export interface TournamentSessionState {
   gamesPlayed: number;
   wins: number;
@@ -16,6 +25,7 @@ export interface TournamentSessionState {
   losses: number;
   winStreak: number;
   bestWinStreak: number;
+  byDifficulty?: Record<Difficulty, TournamentDifficultyStreak>;
 }
 
 export interface Local2PStats {
@@ -38,6 +48,9 @@ export interface AiMoveDecision {
   computeTimeMs: number;
   reason: string;
   outcomeForecast: 'win' | 'draw' | 'loss';
+  boardBefore: BoardState;
+  aiMark: PlayerMark;
+  difficulty: Difficulty;
 }
 
 export interface CellAnalysis {

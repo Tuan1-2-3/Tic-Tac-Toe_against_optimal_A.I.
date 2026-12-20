@@ -176,7 +176,8 @@ export function VictoryParticles({
         rafRef.current = null;
       }
     };
-  }, [burstKey, boardElement, winningLine, theme]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [burstKey, boardElement, winningLine]);
 
   return (
     <canvas

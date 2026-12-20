@@ -9,6 +9,8 @@ export interface TranslationBundle {
   pageTitle: string;
   tagline: string;
   gamesCountUnit: string;
+  formatGamesCount: (n: number) => string;
+  formatWinsCount: (n: number) => string;
   winsCountSuffix: string;
   winRatePrefix: string;
   heroTitle: string;
@@ -138,7 +140,13 @@ export interface TranslationBundle {
   modalRecordFull: (w: number, d: number, l: number) => string;
   modalNextRound: string;
   modalPlayAgain: string;
+  modalSwapMarks: string;
   modalInspectBoard: string;
+  filterAll: string;
+  filterEmptyMsg: string;
+  replayTitle: string;
+  replayAria: string;
+  replayHint: string;
   pwaInstallTitleBtn: string;
   pwaInstallHeaderBtn: string;
   pwaInstallAria: string;
@@ -154,6 +162,7 @@ export interface TranslationBundle {
   pwaDesktopStep2: string;
   pwaCopyLink: string;
   pwaCopiedLink: string;
+  pwaCopyFailed: string;
   closeBtn: string;
   offlineToast: string;
 }
@@ -163,6 +172,8 @@ const VI_BUNDLE: TranslationBundle = {
   pageTitle: 'Tic-Tac-Toe · Đấu Trí AI',
   tagline: 'Bàn cờ chiến thuật 3×3',
   gamesCountUnit: 'ván',
+  formatGamesCount: (n) => `${n} ván`,
+  formatWinsCount: (n) => `${n} thắng`,
   winsCountSuffix: 'thắng',
   winRatePrefix: 'Tỷ lệ',
   heroTitle: 'Đấu trí Tic-Tac-Toe cùng AI tối ưu',
@@ -337,7 +348,13 @@ const VI_BUNDLE: TranslationBundle = {
   modalRecordFull: (w, d, l) => `${w} Thắng · ${d} Hòa · ${l} Thua`,
   modalNextRound: 'Ván tiếp theo',
   modalPlayAgain: 'Chơi ván mới',
+  modalSwapMarks: 'Đổi quân X/O',
   modalInspectBoard: 'Xem bàn cờ',
+  filterAll: 'Tất cả',
+  filterEmptyMsg: 'Chưa có ván nào ở độ khó này.',
+  replayTitle: 'Xem lại ván đấu',
+  replayAria: 'Nhấn để xem lại bàn cờ kết thúc của ván này',
+  replayHint: 'Nhấn vào từng ván để xem lại bàn cờ kết thúc',
   pwaInstallTitleBtn: 'Cài ứng dụng (PWA)',
   pwaInstallHeaderBtn: 'Cài app',
   pwaInstallAria: 'Hướng dẫn cài đặt ứng dụng và chia sẻ web',
@@ -354,6 +371,7 @@ const VI_BUNDLE: TranslationBundle = {
     'Nhấn biểu tượng Cài đặt ứng dụng trên thanh địa chỉ hoặc vào menu trình duyệt → Cài đặt Tic-Tac-Toe · Đấu Trí AI.',
   pwaCopyLink: 'Sao chép liên kết web',
   pwaCopiedLink: 'Đã sao chép liên kết',
+  pwaCopyFailed: 'Không thể sao chép tự động, hãy sao chép từ thanh địa chỉ',
   closeBtn: 'Đóng',
   offlineToast: 'Chế độ ngoại tuyến — Đang dùng bộ nhớ đệm',
 };
@@ -363,6 +381,8 @@ const EN_BUNDLE: TranslationBundle = {
   pageTitle: 'Tic-Tac-Toe · AI Strategy',
   tagline: '3×3 Tactical Arena',
   gamesCountUnit: 'games',
+  formatGamesCount: (n) => `${n} ${n === 1 ? 'game' : 'games'}`,
+  formatWinsCount: (n) => `${n} ${n === 1 ? 'win' : 'wins'}`,
   winsCountSuffix: 'wins',
   winRatePrefix: 'Win rate',
   heroTitle: 'Outsmart an optimal Tic-Tac-Toe AI',
@@ -534,10 +554,17 @@ const EN_BUNDLE: TranslationBundle = {
   modal2PScoreLine: '2-Player Score',
   modalTournamentSessionLine: (best) => `Tournament Session (Best ${best})`,
   modalOverallRecordLine: 'Overall Record',
-  modalRecordFull: (w, d, l) => `${w} Wins · ${d} Draws · ${l} Losses`,
+  modalRecordFull: (w, d, l) =>
+    `${w} ${w === 1 ? 'Win' : 'Wins'} · ${d} ${d === 1 ? 'Draw' : 'Draws'} · ${l} ${l === 1 ? 'Loss' : 'Losses'}`,
   modalNextRound: 'Next Round',
   modalPlayAgain: 'Play Again',
+  modalSwapMarks: 'Swap X/O',
   modalInspectBoard: 'Inspect Board',
+  filterAll: 'All',
+  filterEmptyMsg: 'No matches recorded at this difficulty yet.',
+  replayTitle: 'Match Board Replay',
+  replayAria: 'View final board snapshot for this match',
+  replayHint: 'Click any match to view its final board',
   pwaInstallTitleBtn: 'Install App (PWA)',
   pwaInstallHeaderBtn: 'Install',
   pwaInstallAria: 'App installation guide and share link',
@@ -554,6 +581,7 @@ const EN_BUNDLE: TranslationBundle = {
     'Click the Install App icon in the address bar or open the browser menu → Install Tic-Tac-Toe.',
   pwaCopyLink: 'Copy Web Link',
   pwaCopiedLink: 'Link Copied',
+  pwaCopyFailed: 'Auto-copy blocked — please copy the URL from the address bar',
   closeBtn: 'Close',
   offlineToast: 'Offline Mode — Using cached assets',
 };
