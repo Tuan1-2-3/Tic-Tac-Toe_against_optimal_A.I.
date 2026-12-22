@@ -19,6 +19,7 @@ import { MarkIcon } from './components/MarkIcon';
 import { MatchReplayModal } from './components/MatchReplayModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OnlineLobbyPanel } from './components/OnlineLobbyPanel';
+import { OnlineMatchIntroModal } from './components/OnlineMatchIntroModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RoundSummaryModal } from './components/RoundSummaryModal';
 import { SettingsScreen } from './components/SettingsScreen';
@@ -247,6 +248,9 @@ export default function App() {
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<OnlineRoom | null>(null);
   const [onlineLastMoveIndex, setOnlineLastMoveIndex] = useState<number | null>(null);
+  const [lastOnlineMatchRecord, setLastOnlineMatchRecord] = useState<MatchRecord | null>(null);
+  const [isOnlineSummaryOpen, setIsOnlineSummaryOpen] = useState<boolean>(false);
+  const [isOnlineIntroOpen, setIsOnlineIntroOpen] = useState<boolean>(false);
   const [onlineBusy, setOnlineBusy] = useState<boolean>(false);
   const [onlineError, setOnlineError] = useState<string | null>(null);
   const [copiedActiveRoom, setCopiedActiveRoom] = useState<boolean>(false);
@@ -255,7 +259,9 @@ export default function App() {
   const roundStartRef = useRef<number>(Date.now());
   const onlineRoundStartRef = useRef<number>(Date.now());
   const onlineRecordedKeyRef = useRef<string | null>(null);
+  const shownIntroRoomRef = useRef<string | null>(null);
   const prevOnlineBoardRef = useRef<BoardState | null>(null);
+  const onlineModalTimerRef = useRef<number | null>(null);
   const aiTimerRef = useRef<number | null>(null);
   const modalTimerRef = useRef<number | null>(null);
   const invalidCellTimerRef = useRef<number | null>(null);
@@ -375,8 +381,15 @@ export default function App() {
   // Subscribe to active online room in real time
   useEffect(() => {
     if (!activeRoomCode) {
+      if (onlineModalTimerRef.current !== null) {
+        window.clearTimeout(onlineModalTimerRef.current);
+        onlineModalTimerRef.current = null;
+      }
       setActiveRoom(null);
       setOnlineLastMoveIndex(null);
+      setLastOnlineMatchRecord(null);
+      setIsOnlineSummaryOpen(false);
+      setIsOnlineIntroOpen(false);
       prevOnlineBoardRef.current = null;
       return;
     }
@@ -388,6 +401,9 @@ export default function App() {
           setActiveRoom(null);
           setActiveRoomCode(null);
           setOnlineLastMoveIndex(null);
+          setLastOnlineMatchRecord(null);
+          setIsOnlineSummaryOpen(false);
+          setIsOnlineIntroOpen(false);
           prevOnlineBoardRef.current = null;
           return;
         }
@@ -404,6 +420,26 @@ export default function App() {
     );
     return () => unsub();
   }, [activeRoomCode]);
+
+  // Show pre-match matchup intro once when a fresh online room enters playing state
+  useEffect(() => {
+    if (!activeRoom || !onlineUser) return;
+    if (
+      activeRoom.status === 'playing' &&
+      activeRoom.moveCount === 0 &&
+      activeRoom.guestUid &&
+      shownIntroRoomRef.current !== activeRoom.roomCode
+    ) {
+      shownIntroRoomRef.current = activeRoom.roomCode;
+      setIsOnlineIntroOpen(true);
+      playMoveSound(true, mutedRef.current);
+      triggerHaptic('move', hapticsRef.current);
+      return;
+    }
+    if (activeRoom.status !== 'playing' || activeRoom.moveCount > 0) {
+      setIsOnlineIntroOpen(false);
+    }
+  }, [activeRoom, onlineUser]);
 
   // Record finished online match once per completed round & trigger celebratory FX
   useEffect(() => {
@@ -463,6 +499,14 @@ export default function App() {
       boardSnapshot: [...activeRoom.board],
       winningLine: activeRoom.winningLine,
     };
+
+    setLastOnlineMatchRecord(record);
+    if (onlineModalTimerRef.current !== null) {
+      window.clearTimeout(onlineModalTimerRef.current);
+    }
+    onlineModalTimerRef.current = window.setTimeout(() => {
+      setIsOnlineSummaryOpen(true);
+    }, 420);
 
     setOnlineStats((prev) => {
       const next: OnlineStats = {
@@ -719,10 +763,18 @@ export default function App() {
 
   const handleLeaveRoom = useCallback(async () => {
     setOnlineError(null);
+    if (onlineModalTimerRef.current !== null) {
+      window.clearTimeout(onlineModalTimerRef.current);
+      onlineModalTimerRef.current = null;
+    }
     const code = activeRoomCode;
     const uid = onlineUser?.uid;
     setActiveRoomCode(null);
     setActiveRoom(null);
+    setLastOnlineMatchRecord(null);
+    setIsOnlineSummaryOpen(false);
+    setIsOnlineIntroOpen(false);
+    shownIntroRoomRef.current = null;
     setVictoryBurstKey(0);
     if (code && uid) {
       try {
@@ -773,10 +825,18 @@ export default function App() {
         displayName: onlineUser.displayName || onlineUser.email?.split('@')[0] || 'Player',
         publicRoom: keepPublic,
       });
+      if (onlineModalTimerRef.current !== null) {
+        window.clearTimeout(onlineModalTimerRef.current);
+        onlineModalTimerRef.current = null;
+      }
       onlineRoundStartRef.current = Date.now();
       onlineRecordedKeyRef.current = null;
       prevOnlineBoardRef.current = room.board;
       setOnlineLastMoveIndex(null);
+      setLastOnlineMatchRecord(null);
+      setIsOnlineSummaryOpen(false);
+      setIsOnlineIntroOpen(false);
+      shownIntroRoomRef.current = null;
       setVictoryBurstKey(0);
       setActiveRoom(room);
       setActiveRoomCode(room.roomCode);
@@ -1168,6 +1228,8 @@ export default function App() {
       if (e.key === 'Escape') {
         if (replayMatch) {
           setReplayMatch(null);
+        } else if (isOnlineSummaryOpen) {
+          setIsOnlineSummaryOpen(false);
         } else if (isSummaryModalOpen) {
           setIsSummaryModalOpen(false);
         } else if (!anyDialogOpen) {
@@ -1218,6 +1280,7 @@ export default function App() {
     isOnline,
     isOnlinePlayingOrFinished,
     isSummaryModalOpen,
+    isOnlineSummaryOpen,
     replayMatch,
     screenState,
     startNewRound,
@@ -1530,7 +1593,18 @@ export default function App() {
                 <span className="text-xs text-[var(--text-secondary)]">
                   {t.onlineYourMarkIs(myOnlineMark)}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeRoom.status === 'finished' &&
+                    !isOnlineSummaryOpen &&
+                    lastOnlineMatchRecord && (
+                      <button
+                        type="button"
+                        onClick={() => setIsOnlineSummaryOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{t.viewResult}</span>
+                      </button>
+                    )}
                   {activeRoom.status === 'finished' && (
                     <button
                       type="button"
@@ -1771,7 +1845,7 @@ export default function App() {
         />
       )}
 
-      {/* Post-Match Summary Modal (Offline AI / 2P only; Online shows in-panel Rematch) */}
+      {/* Post-Match Summary Modal (Offline AI / 2P) */}
       {isSummaryModalOpen && lastMatchRecord && !isOnline && (
         <RoundSummaryModal
           match={lastMatchRecord}
@@ -1782,6 +1856,39 @@ export default function App() {
           onPlayAgain={() => startNewRound()}
           onSwapMarks={handleSwapMarks}
           onInspectBoard={() => setIsSummaryModalOpen(false)}
+        />
+      )}
+
+      {/* Pre-Match Online Matchup Intro Modal */}
+      {isOnlineIntroOpen && isOnline && activeRoom && onlineUser && activeRoom.status === 'playing' && (
+        <OnlineMatchIntroModal
+          roomCode={activeRoom.roomCode}
+          publicRoom={activeRoom.publicRoom}
+          playerName={
+            onlineUser.displayName || onlineUser.email?.split('@')[0] || (language === 'en' ? 'You' : 'Bạn')
+          }
+          opponentName={opponentName}
+          myMark={myOnlineMark}
+          language={language}
+          onStart={() => setIsOnlineIntroOpen(false)}
+        />
+      )}
+
+      {/* Post-Match Summary Modal (Online Multiplayer) */}
+      {isOnlineSummaryOpen && lastOnlineMatchRecord && isOnline && activeRoom && (
+        <RoundSummaryModal
+          match={lastOnlineMatchRecord}
+          playMode="online"
+          language={language}
+          stats={stats}
+          local2PStats={local2PStats}
+          onlineStats={onlineStats}
+          onlineRoomCode={activeRoom.roomCode}
+          opponentName={opponentName}
+          isBusy={onlineBusy}
+          onPlayAgain={() => void handleOnlineNewRoom()}
+          onBackToLobby={() => void handleLeaveRoom()}
+          onInspectBoard={() => setIsOnlineSummaryOpen(false)}
         />
       )}
     </main>

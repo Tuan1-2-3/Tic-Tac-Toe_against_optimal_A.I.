@@ -170,10 +170,6 @@ export function OnlineLobbyPanel({
             {t.onlinePlayOfflineBtn}
           </button>
         </div>
-
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-          {t.onlineWebAppTip}
-        </p>
       </div>
     );
   }

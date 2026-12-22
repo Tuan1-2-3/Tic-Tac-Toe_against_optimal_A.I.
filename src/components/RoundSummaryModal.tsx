@@ -1,5 +1,15 @@
 import { useEffect } from 'react';
-import { ArrowLeftRight, Eye, RotateCcw, Scale, ShieldAlert, Trophy, Users } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Eye,
+  Loader2,
+  LogOut,
+  RotateCcw,
+  Scale,
+  ShieldAlert,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import { getTranslations } from '../game/i18n';
 import { getDifficultyLabel } from '../game/stats';
 import type {
@@ -7,6 +17,7 @@ import type {
   Language,
   Local2PStats,
   MatchRecord,
+  OnlineStats,
   PlayMode,
 } from '../game/types';
 
@@ -16,8 +27,13 @@ interface RoundSummaryModalProps {
   language?: Language;
   stats: GameStats;
   local2PStats: Local2PStats;
+  onlineStats?: OnlineStats;
+  onlineRoomCode?: string;
+  opponentName?: string;
+  isBusy?: boolean;
   onPlayAgain: () => void;
-  onSwapMarks: () => void;
+  onSwapMarks?: () => void;
+  onBackToLobby?: () => void;
   onInspectBoard: () => void;
 }
 
@@ -27,51 +43,72 @@ export function RoundSummaryModal({
   language = 'vi',
   stats,
   local2PStats,
+  onlineStats,
+  onlineRoomCode,
+  opponentName,
+  isBusy = false,
   onPlayAgain,
   onSwapMarks,
+  onBackToLobby,
   onInspectBoard,
 }: RoundSummaryModalProps) {
   const t = getTranslations(language);
   const is2P = playMode === 'local_2p';
+  const isOnline = playMode === 'online';
   const isDraw = match.outcome === 'draw';
   const isWin = match.outcome === 'win';
   const diffLabel = getDifficultyLabel(match.difficulty, language);
+  const safeOpponent = opponentName?.trim() || (language === 'en' ? 'Opponent' : 'Đối thủ');
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Enter') {
         const active = document.activeElement;
-        if (active instanceof HTMLButtonElement) return;
+        if (active instanceof HTMLButtonElement || isBusy) return;
         e.preventDefault();
         onPlayAgain();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onPlayAgain]);
+  }, [onPlayAgain, isBusy]);
 
-  const title = is2P
-    ? isDraw
-      ? t.statusHeadlines.draw
-      : match.winnerMark === 'X'
-        ? t.statusHeadlines.p1Win
-        : t.statusHeadlines.p2Win
-    : isWin
-      ? t.statusHeadlines.playerWin
+  const title = isOnline
+    ? isWin
+      ? t.onlineYouWon
       : isDraw
         ? t.statusHeadlines.draw
-        : t.statusHeadlines.aiWin;
+        : t.onlineOpponentWon(safeOpponent)
+    : is2P
+      ? isDraw
+        ? t.statusHeadlines.draw
+        : match.winnerMark === 'X'
+          ? t.statusHeadlines.p1Win
+          : t.statusHeadlines.p2Win
+      : isWin
+        ? t.statusHeadlines.playerWin
+        : isDraw
+          ? t.statusHeadlines.draw
+          : t.statusHeadlines.aiWin;
 
-  const subtitle = is2P
-    ? isDraw
-      ? t.modalSubtitles.p2Draw(match.movesCount)
-      : t.modalSubtitles.p2Win(match.winnerMark === 'O' ? 'O' : 'X', match.movesCount)
-    : isWin
-      ? t.modalSubtitles.playerWin(diffLabel, match.movesCount)
+  const subtitle = isOnline
+    ? isWin
+      ? t.modalSubtitles.onlineWin(safeOpponent, match.movesCount)
       : isDraw
-        ? t.modalSubtitles.draw(diffLabel, match.movesCount)
-        : t.modalSubtitles.aiWin(diffLabel);
+        ? t.modalSubtitles.onlineDraw(safeOpponent, match.movesCount)
+        : t.modalSubtitles.onlineLoss(safeOpponent, match.movesCount)
+    : is2P
+      ? isDraw
+        ? t.modalSubtitles.p2Draw(match.movesCount)
+        : t.modalSubtitles.p2Win(match.winnerMark === 'O' ? 'O' : 'X', match.movesCount)
+      : isWin
+        ? t.modalSubtitles.playerWin(diffLabel, match.movesCount)
+        : isDraw
+          ? t.modalSubtitles.draw(diffLabel, match.movesCount)
+          : t.modalSubtitles.aiWin(diffLabel);
+
+  const resolvedOnlineStats: OnlineStats = onlineStats ?? { wins: 0, draws: 0, losses: 0 };
 
   return (
     <div
@@ -97,7 +134,7 @@ export function RoundSummaryModal({
                   ? 'bg-[var(--accent-win-bg)] text-[var(--accent-win)] border-[var(--accent-win-border)]'
                   : isDraw
                     ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-color)]'
-                    : 'bg-[var(--mark-o-bg)] text-[var(--mark-o)] border-[var(--mark-o-border)]'
+                    : 'bg-[var(--mark-x-bg)] text-[var(--accent-loss)] border-[var(--accent-loss)]/40'
             }`}
           >
             {is2P ? (
@@ -110,10 +147,10 @@ export function RoundSummaryModal({
               <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             )}
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h2
               id="round-summary-title"
-              className="font-display text-2xl font-bold text-[var(--text-primary)] leading-tight"
+              className="font-display text-2xl font-bold text-[var(--text-primary)] leading-tight break-words"
             >
               {title}
             </h2>
@@ -135,7 +172,14 @@ export function RoundSummaryModal({
               {match.durationSec}s
             </div>
           </div>
-          {is2P ? (
+          {isOnline ? (
+            <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3">
+              <div className="text-xs text-[var(--text-muted)]">{t.modalRoomCodeTile}</div>
+              <div className="mt-0.5 font-mono text-base sm:text-lg font-semibold text-[var(--text-primary)] tabular-nums truncate">
+                {onlineRoomCode || '—'}
+              </div>
+            </div>
+          ) : is2P ? (
             <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3">
               <div className="text-xs text-[var(--text-muted)]">{t.modalTotalGamesTile}</div>
               <div className="mt-0.5 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -153,8 +197,19 @@ export function RoundSummaryModal({
         </div>
 
         {/* Cumulative Record Line */}
-        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] px-1 py-2 border-y border-[var(--border-color)]">
-          {is2P ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] px-1 py-2 border-y border-[var(--border-color)]">
+          {isOnline ? (
+            <>
+              <span>{t.settingsOnlineRecord}</span>
+              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                {t.modalRecordFull(
+                  resolvedOnlineStats.wins,
+                  resolvedOnlineStats.draws,
+                  resolvedOnlineStats.losses
+                )}
+              </span>
+            </>
+          ) : is2P ? (
             <>
               <span>{t.modal2PScoreLine}</span>
               <span className="font-sans font-semibold text-[var(--text-primary)]">
@@ -178,22 +233,39 @@ export function RoundSummaryModal({
           <button
             type="button"
             data-start="true"
+            disabled={isBusy}
             onClick={onPlayAgain}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-sm hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-sm hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 cursor-pointer whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
           >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>{t.modalPlayAgain}</span>
+            {isBusy ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>{isOnline ? t.onlineRematchBtn : t.modalPlayAgain}</span>
           </button>
           <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              data-swap-marks="true"
-              onClick={onSwapMarks}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs sm:text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.modalSwapMarks}</span>
-            </button>
+            {isOnline ? (
+              <button
+                type="button"
+                data-back-lobby="true"
+                onClick={onBackToLobby}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs sm:text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.onlineBackToLobbyBtn}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-swap-marks="true"
+                onClick={onSwapMarks}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs sm:text-sm hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.modalSwapMarks}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onInspectBoard}

@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   Cloud,
-  Copy,
   Globe,
   Info,
   Languages,
@@ -22,7 +21,6 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { FIREBASE_DATABASE_ID, FIREBASE_PROJECT_ID } from '../firebase/config';
 import { getTranslations } from '../game/i18n';
 import { BOARD_THEMES, DISPLAY_MODES } from '../game/themes';
 import type { BoardTheme, DisplayMode, Language, OnlineStats } from '../game/types';
@@ -50,11 +48,6 @@ interface SettingsScreenProps {
   onBack: () => void;
 }
 
-const WEB_DOMAINS = [
-  'ais-dev-y3rispmt2t5hamh7whrjl4-569073567165.asia-northeast1.run.app',
-  'ais-pre-y3rispmt2t5hamh7whrjl4-569073567165.asia-northeast1.run.app',
-];
-
 export function SettingsScreen({
   language,
   displayMode,
@@ -78,36 +71,9 @@ export function SettingsScreen({
   onBack,
 }: SettingsScreenProps) {
   const t = getTranslations(language);
-  const [showDetails, setShowDetails] = useState(false);
-  const [copiedDomains, setCopiedDomains] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteSuccessMsg, setDeleteSuccessMsg] = useState(false);
-
-  const handleCopyDomains = async () => {
-    const text = WEB_DOMAINS.join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedDomains(true);
-      window.setTimeout(() => setCopiedDomains(false), 2000);
-    } catch {
-      try {
-        const el = document.createElement('textarea');
-        el.value = text;
-        el.setAttribute('readonly', '');
-        el.style.position = 'fixed';
-        el.style.opacity = '0';
-        document.body.appendChild(el);
-        el.select();
-        document.execCommand('copy');
-        document.body.removeChild(el);
-        setCopiedDomains(true);
-        window.setTimeout(() => setCopiedDomains(false), 2000);
-      } catch {
-        // Ignore blocked clipboard errors
-      }
-    }
-  };
 
   const handleConfirmDelete = async () => {
     setDeleting(true);
@@ -482,32 +448,6 @@ export function SettingsScreen({
                 {t.wdlShort(onlineStats.wins, onlineStats.draws, onlineStats.losses)}
               </span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setShowDetails((prev) => !prev)}
-              className="w-full py-2 px-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-            >
-              {t.settingsOpenOnlineSetup}
-            </button>
-
-            {showDetails && (
-              <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3.5 space-y-2 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                <p>{t.onlineWebAppTip}</p>
-                <div className="pt-2 border-t border-[var(--border-color)] space-y-1 font-mono text-[var(--text-muted)]">
-                  <div>{t.onlineProjectLabel}: {FIREBASE_PROJECT_ID}</div>
-                  <div className="break-all">{t.onlineDbLabel}: {FIREBASE_DATABASE_ID}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyDomains}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
-                >
-                  {copiedDomains ? <Check className="w-3.5 h-3.5 text-[var(--accent-win)]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {copiedDomains ? t.onlineCopiedDomains : t.onlineCopyDomainsBtn}
-                </button>
-              </div>
-            )}
 
             <hr className="border-[var(--border-color)]" />
 

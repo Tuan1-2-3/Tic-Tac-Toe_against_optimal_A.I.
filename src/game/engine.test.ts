@@ -359,6 +359,11 @@ test('Bilingual i18n covers Settings screen, Online mode, 5 palettes, and dynami
   assert.equal(en.settingsVersionLabel, 'Version 5.0');
   assert.equal(vi.onlineBannerTitle, 'Thi đấu trực tuyến thời gian thực');
   assert.equal(en.onlineBannerTitle, 'Real-time online multiplayer');
+  assert.equal(vi.modalRoomCodeTile, 'Mã phòng');
+  assert.equal(en.modalRoomCodeTile, 'Room');
+  assert.ok(vi.modalSubtitles.onlineWin('Minh', 5).includes('Minh'));
+  assert.ok(en.modalSubtitles.onlineDraw('Minh', 9).includes('9'));
+  assert.ok(en.modalSubtitles.onlineLoss('Minh', 6).includes('Minh'));
 
   for (const palette of ['default', 'ocean', 'forest', 'lavender', 'sunset'] as const) {
     assert.ok(vi.themeLabels[palette].label.length > 0);

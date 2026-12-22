@@ -140,11 +140,15 @@ export interface TranslationBundle {
     playerWin: (diff: string, moves: number) => string;
     draw: (diff: string, moves: number) => string;
     aiWin: (diff: string) => string;
+    onlineWin: (opponent: string, moves: number) => string;
+    onlineDraw: (opponent: string, moves: number) => string;
+    onlineLoss: (opponent: string, moves: number) => string;
   };
   modalMovesTile: string;
   modalDurationTile: string;
   modalTotalGamesTile: string;
   modalUnbeatenStreakTile: string;
+  modalRoomCodeTile: string;
   modal2PScoreLine: string;
   modalOverallRecordLine: string;
   modalRecordFull: (w: number, d: number, l: number) => string;
@@ -237,6 +241,14 @@ export interface TranslationBundle {
   onlineVsLabel: (opponent: string) => string;
   onlineRoomCreatedAt: string;
   onlineYourMarkIs: (mark: PlayerMark) => string;
+  onlineIntroTitle: string;
+  onlineIntroYouFirst: (mark: PlayerMark) => string;
+  onlineIntroOpponentFirst: (opponent: string, oppMark: PlayerMark, myMark: PlayerMark) => string;
+  onlineIntroYouTag: string;
+  onlineIntroOpponentTag: string;
+  onlineIntroFirstBadge: string;
+  onlineIntroCountdown: (seconds: number) => string;
+  onlineIntroPlayNowBtn: string;
   onlineWebAppTip: string;
   pwaInstallTitleBtn: string;
   pwaInstallHeaderBtn: string;
@@ -436,11 +448,18 @@ const VI_BUNDLE: TranslationBundle = {
       `Thế trận cân bằng ở cấp độ ${diff} sau ${moves} nước đi.`,
     aiWin: (diff) =>
       `AI đã tận dụng sai sót để khép lại đường thắng ở cấp độ ${diff}.`,
+    onlineWin: (opponent, moves) =>
+      `Bạn đã vượt qua ${opponent} chỉ trong ${moves} nước đi.`,
+    onlineDraw: (opponent, moves) =>
+      `Thế trận cân bằng với ${opponent} sau ${moves} nước đi.`,
+    onlineLoss: (opponent, moves) =>
+      `${opponent} đã hoàn thành 3 quân thẳng hàng sau ${moves} nước đi.`,
   },
   modalMovesTile: 'Tổng nước',
   modalDurationTile: 'Thời gian',
   modalTotalGamesTile: 'Tổng số ván',
   modalUnbeatenStreakTile: 'Chuỗi bất bại',
+  modalRoomCodeTile: 'Mã phòng',
   modal2PScoreLine: 'Tỷ số 2 người chơi',
   modalOverallRecordLine: 'Tổng thành tích hiện tại',
   modalRecordFull: (w, d, l) => `${w} Thắng · ${d} Hòa · ${l} Thua`,
@@ -537,6 +556,15 @@ const VI_BUNDLE: TranslationBundle = {
   onlineVsLabel: (opponent) => `Đấu với ${opponent}`,
   onlineRoomCreatedAt: 'Đang chờ người chơi 2',
   onlineYourMarkIs: (mark) => `Bạn cầm quân ${mark}`,
+  onlineIntroTitle: 'Sẵn sàng so găng!',
+  onlineIntroYouFirst: (mark) => `Bạn cầm quân ${mark} và được đi nước đầu tiên.`,
+  onlineIntroOpponentFirst: (opponent, oppMark, myMark) =>
+    `${opponent} (${oppMark}) đi trước · bạn cầm quân ${myMark}.`,
+  onlineIntroYouTag: 'Bạn',
+  onlineIntroOpponentTag: 'Đối thủ',
+  onlineIntroFirstBadge: 'Đi trước',
+  onlineIntroCountdown: (seconds) => `Tự vào sau ${seconds}s`,
+  onlineIntroPlayNowBtn: 'Vào trận ngay',
   onlineWebAppTip:
     'Mẹo: nếu đăng nhập báo lỗi khóa API Android, hãy bấm "+ Add app" → "</>" (Web) trên màn Tuan Bee của Firebase Console rồi gửi mình appId web.',
   pwaInstallTitleBtn: 'Cài ứng dụng (PWA)',
@@ -739,11 +767,18 @@ const EN_BUNDLE: TranslationBundle = {
       `Balanced match at ${diff} difficulty after ${moves} moves.`,
     aiWin: (diff) =>
       `The ${diff} AI capitalized on an opening to close out the line.`,
+    onlineWin: (opponent, moves) =>
+      `You defeated ${opponent} in just ${moves} moves.`,
+    onlineDraw: (opponent, moves) =>
+      `Balanced match against ${opponent} after ${moves} moves.`,
+    onlineLoss: (opponent, moves) =>
+      `${opponent} completed 3 in a row in ${moves} moves.`,
   },
   modalMovesTile: 'Moves',
   modalDurationTile: 'Time',
   modalTotalGamesTile: 'Total Games',
   modalUnbeatenStreakTile: 'Unbeaten Streak',
+  modalRoomCodeTile: 'Room',
   modal2PScoreLine: '2-Player Score',
   modalOverallRecordLine: 'Overall Record',
   modalRecordFull: (w, d, l) =>
@@ -841,6 +876,15 @@ const EN_BUNDLE: TranslationBundle = {
   onlineVsLabel: (opponent) => `vs ${opponent}`,
   onlineRoomCreatedAt: 'Waiting for Player 2',
   onlineYourMarkIs: (mark) => `You play as ${mark}`,
+  onlineIntroTitle: 'Match Ready!',
+  onlineIntroYouFirst: (mark) => `You play as ${mark} and make the opening move.`,
+  onlineIntroOpponentFirst: (opponent, oppMark, myMark) =>
+    `${opponent} (${oppMark}) moves first · you play as ${myMark}.`,
+  onlineIntroYouTag: 'You',
+  onlineIntroOpponentTag: 'Opponent',
+  onlineIntroFirstBadge: 'First',
+  onlineIntroCountdown: (seconds) => `Starts in ${seconds}s`,
+  onlineIntroPlayNowBtn: 'Play Now',
   onlineWebAppTip:
     'Tip: if Google Sign-In reports an Android-restricted API key, tap "+ Add app" → "</>" (Web) on the Tuan Bee Firebase screen and send over the web appId.',
   pwaInstallTitleBtn: 'Install App (PWA)',
