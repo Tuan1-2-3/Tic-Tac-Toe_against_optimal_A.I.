@@ -7,14 +7,15 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Base Light Mode Surfaces */
 :root,
-[data-theme="classic"] {
+[data-mode="light"] {
   color-scheme: light;
   --bg-canvas: #f5f2eb;
   --bg-surface: #ffffff;
   --bg-surface-hover: #faf9f5;
   --bg-subtle: #f7f5f0;
-  --bg-track: #f2efe8;
+  --bg-track: #f0ece3;
   --bg-board: #e9e4d8;
   --border-color: #e2ddd3;
   --border-strong: #d4cec1;
@@ -26,6 +27,35 @@
   --cta-bg: #18181b;
   --cta-hover: #27272a;
   --cta-fg: #f5f2eb;
+  --backdrop-scrim: rgba(24, 24, 27, 0.38);
+}
+
+/* Base Dark Mode Surfaces */
+[data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #141311;
+  --bg-surface: #1e1c18;
+  --bg-surface-hover: #27241f;
+  --bg-subtle: #23201b;
+  --bg-track: #2a2620;
+  --bg-board: #23201b;
+  --border-color: #353028;
+  --border-strong: #4a4337;
+  --border-cell-hover: #706655;
+  --text-primary: #f3efe6;
+  --text-secondary: #c4bcae;
+  --text-muted: #9c9487;
+  --text-subtle: #787065;
+  --cta-bg: #f3efe6;
+  --cta-hover: #e6e0d4;
+  --cta-fg: #141311;
+  --backdrop-scrim: rgba(0, 0, 0, 0.65);
+}
+
+/* Palette 1: Default (Mặc định) — Coral Red X & Royal Blue O */
+:root,
+[data-theme="default"][data-mode="light"],
+[data-theme="default"] {
   --mark-x: #d9483b;
   --mark-x-win: #b91c1c;
   --mark-x-bg: #fef2f2;
@@ -39,63 +69,9 @@
   --accent-win-border: rgba(15, 118, 110, 0.45);
   --accent-warn: #d97706;
   --accent-loss: #b91c1c;
-  --ring-focus: #18181b;
-  --backdrop-scrim: rgba(24, 24, 27, 0.35);
+  --ring-focus: #2563eb;
 }
-
-[data-theme="ocean"] {
-  color-scheme: light;
-  --bg-canvas: #eef5f9;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f6fafd;
-  --bg-subtle: #f2f8fc;
-  --bg-track: #e3eff6;
-  --bg-board: #d7e7f2;
-  --border-color: #cfe0ec;
-  --border-strong: #b8cfe0;
-  --border-cell-hover: #6d95b3;
-  --text-primary: #0f2537;
-  --text-secondary: #3b586e;
-  --text-muted: #527086;
-  --text-subtle: #7490a6;
-  --cta-bg: #0e4a6b;
-  --cta-hover: #125d86;
-  --cta-fg: #f8fbfe;
-  --mark-x: #e05a47;
-  --mark-x-win: #c2412d;
-  --mark-x-bg: #fff1ee;
-  --mark-x-border: rgba(224, 90, 71, 0.55);
-  --mark-o: #0284c7;
-  --mark-o-win: #0369a1;
-  --mark-o-bg: #e0f2fe;
-  --mark-o-border: rgba(2, 132, 199, 0.5);
-  --accent-win: #0d9488;
-  --accent-win-bg: #e6faf7;
-  --accent-win-border: rgba(13, 148, 136, 0.45);
-  --accent-warn: #d97706;
-  --accent-loss: #c2412d;
-  --ring-focus: #0e4a6b;
-  --backdrop-scrim: rgba(15, 37, 55, 0.38);
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg-canvas: #111317;
-  --bg-surface: #1a1d24;
-  --bg-surface-hover: #222630;
-  --bg-subtle: #20242d;
-  --bg-track: #252a35;
-  --bg-board: #232833;
-  --border-color: #2e3442;
-  --border-strong: #3d4557;
-  --border-cell-hover: #626d85;
-  --text-primary: #f3f4f6;
-  --text-secondary: #b4bac5;
-  --text-muted: #949ba8;
-  --text-subtle: #707887;
-  --cta-bg: #f3f4f6;
-  --cta-hover: #e5e7eb;
-  --cta-fg: #111317;
+[data-theme="default"][data-mode="dark"] {
   --mark-x: #f87171;
   --mark-x-win: #fca5a5;
   --mark-x-bg: #361d22;
@@ -110,7 +86,270 @@
   --accent-warn: #fbbf24;
   --accent-loss: #f87171;
   --ring-focus: #93c5fd;
-  --backdrop-scrim: rgba(0, 0, 0, 0.62);
+}
+
+/* Palette 2: Ocean (Đại dương) — Rose Pink X & Sky Blue O */
+[data-theme="ocean"][data-mode="light"] {
+  --bg-canvas: #eef5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f5fafd;
+  --bg-subtle: #f1f7fb;
+  --bg-track: #e1eef6;
+  --bg-board: #d7e7f2;
+  --border-color: #cfe0ec;
+  --border-strong: #b6cde0;
+  --border-cell-hover: #6d95b3;
+  --text-primary: #0f2537;
+  --text-secondary: #3b586e;
+  --text-muted: #527086;
+  --text-subtle: #7490a6;
+  --cta-bg: #0e4a6b;
+  --cta-hover: #125d86;
+  --cta-fg: #f8fbfe;
+  --mark-x: #db2777;
+  --mark-x-win: #be185d;
+  --mark-x-bg: #fdf2f8;
+  --mark-x-border: rgba(219, 39, 119, 0.5);
+  --mark-o: #0284c7;
+  --mark-o-win: #0369a1;
+  --mark-o-bg: #e0f2fe;
+  --mark-o-border: rgba(2, 132, 199, 0.5);
+  --accent-win: #0d9488;
+  --accent-win-bg: #e6faf7;
+  --accent-win-border: rgba(13, 148, 136, 0.45);
+  --accent-warn: #d97706;
+  --accent-loss: #be185d;
+  --ring-focus: #0284c7;
+}
+[data-theme="ocean"][data-mode="dark"] {
+  --bg-canvas: #0f161d;
+  --bg-surface: #17212b;
+  --bg-surface-hover: #1e2b38;
+  --bg-subtle: #1b2631;
+  --bg-track: #22303e;
+  --bg-board: #1b2631;
+  --border-color: #2c3e50;
+  --border-strong: #3d546b;
+  --border-cell-hover: #6082a3;
+  --text-primary: #ecf4fa;
+  --text-secondary: #b0c4d4;
+  --text-muted: #8ea5b8;
+  --text-subtle: #6b8194;
+  --cta-bg: #38bdf8;
+  --cta-hover: #7dd3fc;
+  --cta-fg: #0b1924;
+  --mark-x: #f472b6;
+  --mark-x-win: #f9a8d4;
+  --mark-x-bg: #3a1d2e;
+  --mark-x-border: rgba(244, 114, 182, 0.55);
+  --mark-o: #38bdf8;
+  --mark-o-win: #7dd3fc;
+  --mark-o-bg: #152e42;
+  --mark-o-border: rgba(56, 189, 248, 0.55);
+  --accent-win: #2dd4bf;
+  --accent-win-bg: #133532;
+  --accent-win-border: rgba(45, 212, 191, 0.5);
+  --accent-warn: #fbbf24;
+  --accent-loss: #fb7185;
+  --ring-focus: #38bdf8;
+}
+
+/* Palette 3: Forest (Rừng xanh) — Golden Amber X & Emerald Green O */
+[data-theme="forest"][data-mode="light"] {
+  --bg-canvas: #f1f5ee;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7faf5;
+  --bg-subtle: #f3f7f0;
+  --bg-track: #e5ede0;
+  --bg-board: #dbe6d5;
+  --border-color: #d2dfd0;
+  --border-strong: #bacab6;
+  --border-cell-hover: #708d6c;
+  --text-primary: #132418;
+  --text-secondary: #3c5442;
+  --text-muted: #56705c;
+  --text-subtle: #78917d;
+  --cta-bg: #14532d;
+  --cta-hover: #166534;
+  --cta-fg: #f4faf5;
+  --mark-x: #ca8a04;
+  --mark-x-win: #a16207;
+  --mark-x-bg: #fefce8;
+  --mark-x-border: rgba(202, 138, 4, 0.55);
+  --mark-o: #16a34a;
+  --mark-o-win: #15803d;
+  --mark-o-bg: #f0fdf4;
+  --mark-o-border: rgba(22, 163, 74, 0.5);
+  --accent-win: #15803d;
+  --accent-win-bg: #ecfdf5;
+  --accent-win-border: rgba(21, 128, 61, 0.45);
+  --accent-warn: #d97706;
+  --accent-loss: #b91c1c;
+  --ring-focus: #16a34a;
+}
+[data-theme="forest"][data-mode="dark"] {
+  --bg-canvas: #101612;
+  --bg-surface: #18211b;
+  --bg-surface-hover: #202c24;
+  --bg-subtle: #1c261f;
+  --bg-track: #233027;
+  --bg-board: #1c261f;
+  --border-color: #2c3d31;
+  --border-strong: #3d5243;
+  --border-cell-hover: #62806b;
+  --text-primary: #edf5ef;
+  --text-secondary: #b0c4b6;
+  --text-muted: #8ea394;
+  --text-subtle: #6b7f71;
+  --cta-bg: #4ade80;
+  --cta-hover: #86efac;
+  --cta-fg: #0b1c11;
+  --mark-x: #facc15;
+  --mark-x-win: #fde047;
+  --mark-x-bg: #332c14;
+  --mark-x-border: rgba(250, 204, 21, 0.55);
+  --mark-o: #4ade80;
+  --mark-o-win: #86efac;
+  --mark-o-bg: #163322;
+  --mark-o-border: rgba(74, 222, 128, 0.55);
+  --accent-win: #4ade80;
+  --accent-win-bg: #153322;
+  --accent-win-border: rgba(74, 222, 128, 0.5);
+  --accent-warn: #fbbf24;
+  --accent-loss: #f87171;
+  --ring-focus: #4ade80;
+}
+
+/* Palette 4: Lavender (Oải hương) — Orchid Pink X & Violet O */
+[data-theme="lavender"][data-mode="light"] {
+  --bg-canvas: #f5f2fa;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #faf8fd;
+  --bg-subtle: #f7f4fc;
+  --bg-track: #ece6f7;
+  --bg-board: #e2daf2;
+  --border-color: #dad0eb;
+  --border-strong: #c6b7e0;
+  --border-cell-hover: #866fad;
+  --text-primary: #221638;
+  --text-secondary: #51406e;
+  --text-muted: #6c5a8a;
+  --text-subtle: #8f7eae;
+  --cta-bg: #5b21b6;
+  --cta-hover: #6d28d9;
+  --cta-fg: #faf7ff;
+  --mark-x: #c026d3;
+  --mark-x-win: #a21caf;
+  --mark-x-bg: #fdf4ff;
+  --mark-x-border: rgba(192, 38, 211, 0.5);
+  --mark-o: #7c3aed;
+  --mark-o-win: #6d28d9;
+  --mark-o-bg: #f5f3ff;
+  --mark-o-border: rgba(124, 58, 237, 0.5);
+  --accent-win: #0f766e;
+  --accent-win-bg: #ecfdf5;
+  --accent-win-border: rgba(15, 118, 110, 0.45);
+  --accent-warn: #d97706;
+  --accent-loss: #be123c;
+  --ring-focus: #7c3aed;
+}
+[data-theme="lavender"][data-mode="dark"] {
+  --bg-canvas: #15121c;
+  --bg-surface: #1f1b29;
+  --bg-surface-hover: #292336;
+  --bg-subtle: #241f30;
+  --bg-track: #2d263b;
+  --bg-board: #241f30;
+  --border-color: #38304a;
+  --border-strong: #4d4166;
+  --border-cell-hover: #746396;
+  --text-primary: #f4f0fa;
+  --text-secondary: #c4b8d9;
+  --text-muted: #9f90b8;
+  --text-subtle: #796b91;
+  --cta-bg: #c4b5fd;
+  --cta-hover: #ddd6fe;
+  --cta-fg: #1b122e;
+  --mark-x: #e879f9;
+  --mark-x-win: #f0abfc;
+  --mark-x-bg: #361d3d;
+  --mark-x-border: rgba(232, 121, 249, 0.55);
+  --mark-o: #a78bfa;
+  --mark-o-win: #c4b5fd;
+  --mark-o-bg: #261e45;
+  --mark-o-border: rgba(167, 139, 250, 0.55);
+  --accent-win: #34d399;
+  --accent-win-bg: #15332b;
+  --accent-win-border: rgba(52, 211, 153, 0.5);
+  --accent-warn: #fbbf24;
+  --accent-loss: #fb7185;
+  --ring-focus: #c4b5fd;
+}
+
+/* Palette 5: Sunset (Hoàng hôn) — Warm Orange X & Azure Blue O */
+[data-theme="sunset"][data-mode="light"] {
+  --bg-canvas: #faf3ed;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #fdf8f4;
+  --bg-subtle: #fbf5ef;
+  --bg-track: #f2e5d9;
+  --bg-board: #ead8c7;
+  --border-color: #e3d2c3;
+  --border-strong: #d4bcab;
+  --border-cell-hover: #a67f64;
+  --text-primary: #291a12;
+  --text-secondary: #5e4437;
+  --text-muted: #7a5f50;
+  --text-subtle: #9e8273;
+  --cta-bg: #c2410c;
+  --cta-hover: #9a3412;
+  --cta-fg: #fff7ed;
+  --mark-x: #ea580c;
+  --mark-x-win: #c2410c;
+  --mark-x-bg: #fff7ed;
+  --mark-x-border: rgba(234, 88, 12, 0.55);
+  --mark-o: #0284c7;
+  --mark-o-win: #0369a1;
+  --mark-o-bg: #f0f9ff;
+  --mark-o-border: rgba(2, 132, 199, 0.5);
+  --accent-win: #0f766e;
+  --accent-win-bg: #ecfdf5;
+  --accent-win-border: rgba(15, 118, 110, 0.45);
+  --accent-warn: #d97706;
+  --accent-loss: #be123c;
+  --ring-focus: #ea580c;
+}
+[data-theme="sunset"][data-mode="dark"] {
+  --bg-canvas: #18120e;
+  --bg-surface: #221a14;
+  --bg-surface-hover: #2c221b;
+  --bg-subtle: #261d17;
+  --bg-track: #30241c;
+  --bg-board: #261d17;
+  --border-color: #3d2e24;
+  --border-strong: #523e31;
+  --border-cell-hover: #7d604d;
+  --text-primary: #faf1ea;
+  --text-secondary: #cbb6a7;
+  --text-muted: #a68f7f;
+  --text-subtle: #806a5c;
+  --cta-bg: #fdba74;
+  --cta-hover: #fed7aa;
+  --cta-fg: #261408;
+  --mark-x: #fb923c;
+  --mark-x-win: #fdba74;
+  --mark-x-bg: #3b2214;
+  --mark-x-border: rgba(251, 146, 60, 0.55);
+  --mark-o: #38bdf8;
+  --mark-o-win: #7dd3fc;
+  --mark-o-bg: #152d40;
+  --mark-o-border: rgba(56, 189, 248, 0.55);
+  --accent-win: #34d399;
+  --accent-win-bg: #15332b;
+  --accent-win-border: rgba(52, 211, 153, 0.5);
+  --accent-warn: #fbbf24;
+  --accent-loss: #fb7185;
+  --ring-focus: #fb923c;
 }
 
 html,

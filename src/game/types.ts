@@ -3,29 +3,21 @@ export type CellValue = PlayerMark | null;
 export type BoardState = readonly CellValue[];
 
 export type Difficulty = 'easy' | 'medium' | 'unbeatable';
-export type BoardTheme = 'classic' | 'ocean' | 'dark';
-export type PlayMode = 'solo_ai' | 'tournament' | 'local_2p';
+export type DisplayMode = 'light' | 'dark' | 'auto';
+export type BoardTheme = 'default' | 'ocean' | 'forest' | 'lavender' | 'sunset';
+export type PlayMode = 'solo_ai' | 'online' | 'local_2p';
 export type Language = 'vi' | 'en';
-export type GameScreenState = 'title' | 'playing' | 'round_summary';
+export type GameScreenState = 'title' | 'playing' | 'round_summary' | 'settings';
 export type MatchOutcome = 'win' | 'loss' | 'draw';
 
-export interface TournamentDifficultyStreak {
-  gamesPlayed: number;
-  wins: number;
-  draws: number;
-  losses: number;
-  winStreak: number;
-  bestWinStreak: number;
-}
+// Android Firestore schema enum names for seamless cross-platform sync
+export type FirestoreDifficultyName = 'EASY' | 'MEDIUM' | 'OPTIMAL';
+export type FirestoreCategoryName = 'VS_AI' | 'TWO_PLAYER' | 'ONLINE';
 
-export interface TournamentSessionState {
-  gamesPlayed: number;
+export interface OnlineStats {
   wins: number;
   draws: number;
   losses: number;
-  winStreak: number;
-  bestWinStreak: number;
-  byDifficulty?: Record<Difficulty, TournamentDifficultyStreak>;
 }
 
 export interface Local2PStats {
@@ -70,6 +62,8 @@ export interface DifficultyStats {
 export interface MatchRecord {
   id: string;
   mode?: PlayMode;
+  categoryName?: FirestoreCategoryName;
+  difficultyName?: FirestoreDifficultyName;
   outcome: MatchOutcome;
   winnerMark?: PlayerMark | null;
   difficulty: Difficulty;

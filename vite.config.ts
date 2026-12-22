@@ -24,7 +24,7 @@ export default defineConfig(() => {
           name: 'Tic-Tac-Toe · Đấu Trí AI',
           short_name: 'Tic-Tac-Toe',
           description:
-            'Trò chơi Tic-Tac-Toe đối kháng AI Minimax tối ưu, Chế độ Giải đấu và 2 Người chơi.',
+            'Trò chơi Tic-Tac-Toe đối kháng AI Minimax tối ưu, Thi đấu Online và 2 Người chơi.',
           theme_color: '#f5f2eb',
           background_color: '#f5f2eb',
           display: 'standalone',
@@ -53,7 +53,9 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/**'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

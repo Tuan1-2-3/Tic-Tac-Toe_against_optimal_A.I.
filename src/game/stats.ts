@@ -1,18 +1,18 @@
 import type {
   Difficulty,
+  FirestoreCategoryName,
+  FirestoreDifficultyName,
   GameStats,
   Language,
   Local2PStats,
-  MatchOutcome,
   MatchRecord,
+  OnlineStats,
   PlayMode,
   PlayerMark,
-  TournamentSessionState,
 } from './types';
 
 export const STATS_STORAGE_KEY = 'ttt_ai_stats_v1';
 export const PREFS_STORAGE_KEY = 'ttt_ai_prefs_v1';
-export const TOURNAMENT_SESSION_KEY = 'ttt_tournament_session_v1';
 export const LOCAL_2P_STORAGE_KEY = 'ttt_local_2p_stats_v1';
 export const MAX_RECENT_MATCHES = 100;
 
@@ -33,6 +33,32 @@ export function createInitialStats(): GameStats {
     },
     recentMatches: [],
   };
+}
+
+export function createEmptyOnlineStats(): OnlineStats {
+  return { wins: 0, draws: 0, losses: 0 };
+}
+
+export function toFirestoreDifficultyName(difficulty: Difficulty): FirestoreDifficultyName {
+  switch (difficulty) {
+    case 'easy':
+      return 'EASY';
+    case 'medium':
+      return 'MEDIUM';
+    case 'unbeatable':
+      return 'OPTIMAL';
+  }
+}
+
+export function toFirestoreCategoryName(mode: PlayMode): FirestoreCategoryName {
+  switch (mode) {
+    case 'solo_ai':
+      return 'VS_AI';
+    case 'local_2p':
+      return 'TWO_PLAYER';
+    case 'online':
+      return 'ONLINE';
+  }
 }
 
 export function recordMatchResult(prev: GameStats, match: MatchRecord): GameStats {
@@ -87,7 +113,7 @@ export function getDifficultyLabel(difficulty: Difficulty, language: Language = 
       case 'medium':
         return 'Medium';
       case 'unbeatable':
-        return 'Unbeatable (Minimax)';
+        return 'Optimal (Minimax)';
     }
   }
   switch (difficulty) {
@@ -154,7 +180,6 @@ export function buildTrendSeries(
   language: Language = 'vi'
 ): TrendPoint[] {
   if (recentMatches.length === 0 || limit <= 0) return [];
-  // recentMatches is newest-first; take up to `limit` and reverse to chronological order
   const windowMatches = recentMatches.slice(0, limit).reverse();
 
   let wins = 0;
@@ -184,7 +209,7 @@ export function buildTrendSeries(
           ? 'Easy'
           : match.difficulty === 'medium'
             ? 'Medium'
-            : 'Max'
+            : 'Optimal'
         : match.difficulty === 'easy'
           ? 'Dễ'
           : match.difficulty === 'medium'
@@ -206,112 +231,7 @@ export function buildTrendSeries(
 }
 
 export function isValidPlayMode(value: unknown): value is PlayMode {
-  return value === 'solo_ai' || value === 'tournament' || value === 'local_2p';
-}
-
-function createEmptyTournamentDifficultyStreak() {
-  return {
-    gamesPlayed: 0,
-    wins: 0,
-    draws: 0,
-    losses: 0,
-    winStreak: 0,
-    bestWinStreak: 0,
-  };
-}
-
-export function createTournamentSession(): TournamentSessionState {
-  return {
-    gamesPlayed: 0,
-    wins: 0,
-    draws: 0,
-    losses: 0,
-    winStreak: 0,
-    bestWinStreak: 0,
-    byDifficulty: {
-      easy: createEmptyTournamentDifficultyStreak(),
-      medium: createEmptyTournamentDifficultyStreak(),
-      unbeatable: createEmptyTournamentDifficultyStreak(),
-    },
-  };
-}
-
-export function getTournamentDifficultyStats(
-  session: TournamentSessionState,
-  difficulty: Difficulty
-) {
-  return session.byDifficulty?.[difficulty] ?? createEmptyTournamentDifficultyStreak();
-}
-
-export function recordTournamentMatch(
-  prev: TournamentSessionState,
-  outcome: MatchOutcome,
-  difficulty: Difficulty = 'medium'
-): TournamentSessionState {
-  const nextStreak = outcome === 'win' ? prev.winStreak + 1 : 0;
-  const prevByDiff = prev.byDifficulty ?? {
-    easy: createEmptyTournamentDifficultyStreak(),
-    medium: createEmptyTournamentDifficultyStreak(),
-    unbeatable: createEmptyTournamentDifficultyStreak(),
-  };
-  const diffPrev = prevByDiff[difficulty] ?? createEmptyTournamentDifficultyStreak();
-  const nextDiffStreak = outcome === 'win' ? diffPrev.winStreak + 1 : 0;
-
-  return {
-    gamesPlayed: prev.gamesPlayed + 1,
-    wins: prev.wins + (outcome === 'win' ? 1 : 0),
-    draws: prev.draws + (outcome === 'draw' ? 1 : 0),
-    losses: prev.losses + (outcome === 'loss' ? 1 : 0),
-    winStreak: nextStreak,
-    bestWinStreak: Math.max(prev.bestWinStreak, nextStreak),
-    byDifficulty: {
-      ...prevByDiff,
-      [difficulty]: {
-        gamesPlayed: diffPrev.gamesPlayed + 1,
-        wins: diffPrev.wins + (outcome === 'win' ? 1 : 0),
-        draws: diffPrev.draws + (outcome === 'draw' ? 1 : 0),
-        losses: diffPrev.losses + (outcome === 'loss' ? 1 : 0),
-        winStreak: nextDiffStreak,
-        bestWinStreak: Math.max(diffPrev.bestWinStreak, nextDiffStreak),
-      },
-    },
-  };
-}
-
-export function loadTournamentSession(): TournamentSessionState {
-  if (typeof window === 'undefined') return createTournamentSession();
-  try {
-    const raw = window.sessionStorage.getItem(TOURNAMENT_SESSION_KEY);
-    if (!raw) return createTournamentSession();
-    const parsed = JSON.parse(raw) as Partial<TournamentSessionState>;
-    if (typeof parsed.winStreak !== 'number' || typeof parsed.gamesPlayed !== 'number') {
-      return createTournamentSession();
-    }
-    const base = createTournamentSession();
-    return {
-      ...base,
-      ...parsed,
-      byDifficulty: {
-        easy: { ...base.byDifficulty!.easy, ...(parsed.byDifficulty?.easy ?? {}) },
-        medium: { ...base.byDifficulty!.medium, ...(parsed.byDifficulty?.medium ?? {}) },
-        unbeatable: {
-          ...base.byDifficulty!.unbeatable,
-          ...(parsed.byDifficulty?.unbeatable ?? {}),
-        },
-      },
-    };
-  } catch {
-    return createTournamentSession();
-  }
-}
-
-export function saveTournamentSession(session: TournamentSessionState): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(TOURNAMENT_SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // Ignore storage errors
-  }
+  return value === 'solo_ai' || value === 'online' || value === 'local_2p';
 }
 
 export function createLocal2PStats(): Local2PStats {
@@ -375,4 +295,17 @@ export function filterMatchesByDifficulty(
 ): MatchRecord[] {
   if (filter === 'all') return [...matches];
   return matches.filter((m) => m.difficulty === filter);
+}
+
+export function generateRoomCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return code;
+}
+
+export function isValidRoomCode(value: string): boolean {
+  return /^[A-Z0-9]{6}$/.test(value.trim().toUpperCase());
 }

@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
 import { ArrowLeftRight, Eye, RotateCcw, Scale, ShieldAlert, Trophy, Users } from 'lucide-react';
 import { getTranslations } from '../game/i18n';
-import { getDifficultyLabel, getTournamentDifficultyStats } from '../game/stats';
+import { getDifficultyLabel } from '../game/stats';
 import type {
   GameStats,
   Language,
   Local2PStats,
   MatchRecord,
   PlayMode,
-  TournamentSessionState,
 } from '../game/types';
 
 interface RoundSummaryModalProps {
@@ -16,7 +15,6 @@ interface RoundSummaryModalProps {
   playMode: PlayMode;
   language?: Language;
   stats: GameStats;
-  tournamentSession: TournamentSessionState;
   local2PStats: Local2PStats;
   onPlayAgain: () => void;
   onSwapMarks: () => void;
@@ -28,7 +26,6 @@ export function RoundSummaryModal({
   playMode,
   language = 'vi',
   stats,
-  tournamentSession,
   local2PStats,
   onPlayAgain,
   onSwapMarks,
@@ -36,11 +33,9 @@ export function RoundSummaryModal({
 }: RoundSummaryModalProps) {
   const t = getTranslations(language);
   const is2P = playMode === 'local_2p';
-  const isTournament = playMode === 'tournament';
   const isDraw = match.outcome === 'draw';
   const isWin = match.outcome === 'win';
   const diffLabel = getDifficultyLabel(match.difficulty, language);
-  const diffTourney = getTournamentDifficultyStats(tournamentSession, match.difficulty);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -147,13 +142,6 @@ export function RoundSummaryModal({
                 {local2PStats.gamesPlayed}
               </div>
             </div>
-          ) : isTournament ? (
-            <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3">
-              <div className="text-xs text-[var(--text-muted)]">{t.modalTournamentStreakTile}</div>
-              <div className="mt-0.5 font-mono text-xl font-semibold text-[var(--accent-win)] tabular-nums">
-                {diffTourney.winStreak}
-              </div>
-            </div>
           ) : (
             <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-3">
               <div className="text-xs text-[var(--text-muted)]">{t.modalUnbeatenStreakTile}</div>
@@ -175,19 +163,6 @@ export function RoundSummaryModal({
                 <span className="font-mono tabular-nums">{local2PStats.oWins}</span>
               </span>
             </>
-          ) : isTournament ? (
-            <>
-              <span>
-                {t.modalTournamentSessionLine(diffTourney.bestWinStreak)} · {t.difficulties[match.difficulty].shortLabel}
-              </span>
-              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                {t.modalRecordFull(
-                  diffTourney.wins,
-                  diffTourney.draws,
-                  diffTourney.losses
-                )}
-              </span>
-            </>
           ) : (
             <>
               <span>{t.modalOverallRecordLine}</span>
@@ -207,7 +182,7 @@ export function RoundSummaryModal({
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-sm hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>{isTournament ? t.modalNextRound : t.modalPlayAgain}</span>
+            <span>{t.modalPlayAgain}</span>
           </button>
           <div className="grid grid-cols-2 gap-2.5">
             <button

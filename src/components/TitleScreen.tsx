@@ -1,16 +1,24 @@
-import { ArrowRight, Brain, Palette, ShieldCheck, Sparkles, Trophy, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Bot,
+  Brain,
+  Globe,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { getTranslations } from '../game/i18n';
 import { calculateWinRate } from '../game/stats';
-import { BOARD_THEMES } from '../game/themes';
 import type {
-  BoardTheme,
   Difficulty,
   GameStats,
   Language,
+  OnlineStats,
   PlayMode,
   PlayerMark,
 } from '../game/types';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import { MarkIcon } from './MarkIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -19,19 +27,19 @@ interface TitleScreenProps {
   difficulty: Difficulty;
   playerMark: PlayerMark;
   firstTurn2P: PlayerMark;
-  theme: BoardTheme;
   language: Language;
   stats: GameStats;
+  onlineUser?: User | null;
+  onlineStats?: OnlineStats;
   onChangePlayMode: (mode: PlayMode) => void;
   onChangeDifficulty: (difficulty: Difficulty) => void;
   onChangePlayerMark: (mark: PlayerMark) => void;
   onChangeFirstTurn2P: (mark: PlayerMark) => void;
-  onChangeTheme: (theme: BoardTheme) => void;
-  onChangeLanguage: (language: Language) => void;
+  onOpenSettings: () => void;
   onStartGame: () => void;
 }
 
-const PLAY_MODE_IDS: readonly PlayMode[] = ['solo_ai', 'tournament', 'local_2p'];
+const PLAY_MODE_IDS: readonly PlayMode[] = ['solo_ai', 'online', 'local_2p'];
 const DIFFICULTY_IDS: readonly Difficulty[] = ['easy', 'medium', 'unbeatable'];
 
 export function TitleScreen({
@@ -39,49 +47,54 @@ export function TitleScreen({
   difficulty,
   playerMark,
   firstTurn2P,
-  theme,
   language,
   stats,
+  onlineUser = null,
+  onlineStats = { wins: 0, draws: 0, losses: 0 },
   onChangePlayMode,
   onChangeDifficulty,
   onChangePlayerMark,
   onChangeFirstTurn2P,
-  onChangeTheme,
-  onChangeLanguage,
+  onOpenSettings,
   onStartGame,
 }: TitleScreenProps) {
   const t = getTranslations(language);
   const winRate = calculateWinRate(stats.wins, stats.totalGames);
 
   return (
-    <main className="min-h-screen w-full flex flex-col justify-between px-6 py-8 sm:px-10 sm:py-10 max-w-6xl mx-auto">
-      {/* Top quiet identity line */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--text-muted)]">
-        <span className="font-semibold tracking-tight text-[var(--text-primary)]">
-          {t.appName}
-        </span>
-        <div className="flex items-center gap-3">
-          {stats.totalGames > 0 ? (
-            <div className="flex items-center gap-2 font-mono tabular-nums text-xs sm:text-sm">
-              <span>{t.formatGamesCount(stats.totalGames)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-[var(--accent-win)] font-medium">
-                {t.formatWinsCount(stats.wins)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {t.winRatePrefix} {winRate}%
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs sm:text-sm">{t.tagline}</span>
-          )}
-          <LanguageSwitcher language={language} onChangeLanguage={onChangeLanguage} />
-        </div>
+    <main className="min-h-screen w-full flex flex-col justify-between px-5 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-6 max-w-6xl mx-auto">
+      {/* Top quiet identity bar matching Android home screen: stats left, Settings gear right */}
+      <div className="flex items-center justify-between gap-3 text-sm text-[var(--text-muted)]">
+        {stats.totalGames > 0 ? (
+          <div className="flex items-center gap-2 font-mono tabular-nums text-xs sm:text-sm">
+            <span>{t.formatGamesCount(stats.totalGames)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-[var(--accent-win)] font-medium">
+              {t.formatWinsCount(stats.wins)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {t.winRatePrefix} {winRate}%
+            </span>
+          </div>
+        ) : (
+          <span className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+            {t.appName}
+          </span>
+        )}
+        <button
+          type="button"
+          data-open-settings="true"
+          onClick={onOpenSettings}
+          aria-label={t.settingsAria}
+          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
+        >
+          <Settings className="w-4 h-4" aria-hidden="true" />
+        </button>
       </div>
 
       {/* Centerpiece split composition */}
-      <section className="my-auto py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <section className="my-auto py-4 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Left: Emblem & Title Lockup */}
         <div className="lg:col-span-6 space-y-6">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-sm p-3 transition-colors duration-200">
@@ -118,16 +131,16 @@ export function TitleScreen({
               onClick={onStartGame}
               className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold text-base hover:bg-[var(--cta-hover)] active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>{t.startGame}</span>
+              <span>{playMode === 'online' ? t.openOnlineLobby : t.startGame}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <PWAInstallButton variant="title" language={language} />
           </div>
         </div>
 
-        {/* Right: Interactive Match Setup Card */}
-        <div className="lg:col-span-6 bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-color)] p-6 sm:p-8 shadow-sm space-y-5 transition-colors duration-200">
-          {/* Play Mode Selection */}
+        {/* Right: Interactive Match Setup Card mirroring Android app */}
+        <div className="lg:col-span-6 bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-color)] p-6 sm:p-7 shadow-sm space-y-5 transition-colors duration-200">
+          {/* Play Mode Selection: Đấu AI | Online | 2 Người */}
           <div className="space-y-2.5">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t.selectPlayMode}</h2>
             <div
@@ -146,40 +159,63 @@ export function TitleScreen({
                     aria-label={opt.ariaLabel}
                     aria-pressed={active}
                     onClick={() => onChangePlayMode(modeId)}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
                       active
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm font-semibold'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {modeId === 'tournament' && (
-                      <Trophy className="w-3.5 h-3.5 text-[var(--accent-win)] shrink-0" aria-hidden="true" />
+                    {modeId === 'solo_ai' && (
+                      <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    {modeId === 'online' && (
+                      <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     )}
                     {modeId === 'local_2p' && (
-                      <Users className="w-3.5 h-3.5 text-[var(--mark-o)] shrink-0" aria-hidden="true" />
+                      <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     )}
                     <span>{opt.label}</span>
                   </button>
                 );
               })}
             </div>
-            {playMode === 'tournament' && (
-              <p className="text-xs text-[var(--accent-win)] font-medium leading-relaxed">
-                {t.tournamentBannerDesc}
-              </p>
-            )}
           </div>
 
           <hr className="border-[var(--border-color)]" />
 
-          {playMode === 'local_2p' ? (
+          {playMode === 'online' ? (
+            <div className="space-y-3" data-testid="online-title-card">
+              <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-4 space-y-2">
+                <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[var(--mark-o)] shrink-0" aria-hidden="true" />
+                  {t.onlineBannerTitle}
+                </div>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                  {t.onlineBannerDesc}
+                </p>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed pt-1">
+                  {t.onlineBannerNote}
+                </p>
+              </div>
+              {onlineUser && (
+                <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-secondary)] truncate">
+                    {onlineUser.displayName || onlineUser.email}
+                  </span>
+                  <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+                    {t.wdlShort(onlineStats.wins, onlineStats.draws, onlineStats.losses)}
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : playMode === 'local_2p' ? (
             <div className="space-y-4">
               <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-4 space-y-2">
                 <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                   <Users className="w-4 h-4 text-[var(--mark-o)]" aria-hidden="true" />
                   {t.local2pBannerTitle}
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                   {t.local2pBannerDescPre}
                   <strong className="text-[var(--mark-x)]">X</strong>
                   {t.local2pBannerDescMid}
@@ -250,7 +286,7 @@ export function TitleScreen({
                         role="radio"
                         aria-checked={active}
                         onClick={() => onChangeDifficulty(diffId)}
-                        className={`w-full text-left p-3 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
+                        className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
                           active
                             ? 'bg-[var(--bg-subtle)] border-[var(--text-primary)] text-[var(--text-primary)]'
                             : 'bg-[var(--bg-surface)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-cell-hover)]'
@@ -259,9 +295,9 @@ export function TitleScreen({
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-semibold text-sm flex items-center gap-2 text-[var(--text-primary)]">
                             {diffId === 'unbeatable' ? (
-                              <Brain className="w-4 h-4 text-[var(--mark-o)]" aria-hidden="true" />
+                              <Brain className="w-4 h-4 text-[var(--accent-win)]" aria-hidden="true" />
                             ) : diffId === 'medium' ? (
-                              <ShieldCheck className="w-4 h-4 text-[var(--accent-win)]" aria-hidden="true" />
+                              <ShieldCheck className="w-4 h-4 text-[var(--mark-o)]" aria-hidden="true" />
                             ) : (
                               <Sparkles className="w-4 h-4 text-[var(--accent-warn)]" aria-hidden="true" />
                             )}
@@ -275,7 +311,7 @@ export function TitleScreen({
                             {active ? t.selected : t.select}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+                        <p className="mt-1 text-xs text-[var(--text-muted)] leading-relaxed">
                           {opt.subtitle}
                         </p>
                       </button>
@@ -341,50 +377,6 @@ export function TitleScreen({
               </div>
             </>
           )}
-
-          <hr className="border-[var(--border-color)]" />
-
-          {/* Theme Palette Selector */}
-          <div className="space-y-2.5">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-              <Palette className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
-              {t.boardPalette}
-            </h2>
-            <div
-              className="grid grid-cols-3 gap-1.5 p-1 bg-[var(--bg-track)] rounded-xl"
-              role="group"
-              aria-label={t.boardPalette}
-            >
-              {BOARD_THEMES.map((item) => {
-                const active = theme === item.id;
-                const themeText = t.themeLabels[item.id];
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-theme-option={item.id}
-                    aria-label={themeText.ariaLabel}
-                    aria-pressed={active}
-                    onClick={() => onChangeTheme(item.id)}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
-                      active
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm font-semibold'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                      style={{
-                        background: `linear-gradient(135deg, ${item.previewX} 0%, ${item.previewX} 50%, ${item.previewO} 50%, ${item.previewO} 100%)`,
-                      }}
-                    />
-                    <span>{themeText.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </section>
 

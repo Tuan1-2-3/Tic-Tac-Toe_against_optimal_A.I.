@@ -1,25 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Eye, Palette, RotateCcw, Trash2, Trophy, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Bot,
+  Eye,
+  Globe,
+  RotateCcw,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { getTranslations } from '../game/i18n';
 import {
   calculateUnbeatenRate,
   calculateWinRate,
   filterMatchesByDifficulty,
   getDifficultyLabel,
-  getTournamentDifficultyStats,
 } from '../game/stats';
-import { BOARD_THEMES } from '../game/themes';
 import type {
-  BoardTheme,
   Difficulty,
   GameStats,
   Language,
   Local2PStats,
   MatchOutcome,
   MatchRecord,
+  OnlineStats,
   PlayMode,
   PlayerMark,
-  TournamentSessionState,
 } from '../game/types';
 import { TrendChart } from './TrendChart';
 
@@ -28,23 +34,22 @@ interface StatsPanelProps {
   difficulty: Difficulty;
   playerMark: PlayerMark;
   firstTurn2P: PlayerMark;
-  theme: BoardTheme;
   language?: Language;
   stats: GameStats;
-  tournamentSession: TournamentSessionState;
   local2PStats: Local2PStats;
+  onlineUser?: User | null;
+  onlineStats?: OnlineStats;
   onChangePlayMode: (mode: PlayMode) => void;
   onChangeDifficulty: (difficulty: Difficulty) => void;
   onChangePlayerMark: (mark: PlayerMark) => void;
   onChangeFirstTurn2P: (mark: PlayerMark) => void;
-  onChangeTheme: (theme: BoardTheme) => void;
-  onResetTournament: () => void;
+  onOpenSettings: () => void;
   onResetLocal2P: () => void;
   onResetStats: () => void;
   onReplayMatch: (match: MatchRecord) => void;
 }
 
-const PLAY_MODE_IDS: readonly PlayMode[] = ['solo_ai', 'tournament', 'local_2p'];
+const PLAY_MODE_IDS: readonly PlayMode[] = ['solo_ai', 'online', 'local_2p'];
 const DIFFICULTY_IDS: readonly Difficulty[] = ['easy', 'medium', 'unbeatable'];
 
 function getOutcomeClass(outcome: MatchOutcome): string {
@@ -63,17 +68,16 @@ export function StatsPanel({
   difficulty,
   playerMark,
   firstTurn2P,
-  theme,
   language = 'vi',
   stats,
-  tournamentSession,
   local2PStats,
+  onlineUser = null,
+  onlineStats = { wins: 0, draws: 0, losses: 0 },
   onChangePlayMode,
   onChangeDifficulty,
   onChangePlayerMark,
   onChangeFirstTurn2P,
-  onChangeTheme,
-  onResetTournament,
+  onOpenSettings,
   onResetLocal2P,
   onResetStats,
   onReplayMatch,
@@ -83,7 +87,7 @@ export function StatsPanel({
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
 
   useEffect(() => {
-    if (playMode === 'local_2p') {
+    if (playMode !== 'solo_ai') {
       setConfirmingReset(false);
     }
   }, [playMode]);
@@ -92,8 +96,6 @@ export function StatsPanel({
     () => filterMatchesByDifficulty(stats.recentMatches, difficultyFilter),
     [stats.recentMatches, difficultyFilter]
   );
-
-  const activeTourney = getTournamentDifficultyStats(tournamentSession, difficulty);
 
   const winRate = calculateWinRate(stats.wins, stats.totalGames);
   const unbeatenRate = calculateUnbeatenRate(stats.wins, stats.draws, stats.totalGames);
@@ -107,16 +109,13 @@ export function StatsPanel({
     setConfirmingReset(false);
   };
 
-  const activeThemeLabel = t.themeLabels[theme]?.label ?? t.themeLabels.classic.label;
-
   return (
     <aside
       aria-label={t.statsAsideAria}
       className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-color)] shadow-sm p-4 sm:p-5 flex flex-col gap-4 transition-colors duration-200"
     >
-      {/* Play Mode, Difficulty/Side & Theme Switchers */}
+      {/* Play Mode & Match Options */}
       <div className="space-y-3">
-        {/* Play Mode Switcher */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -148,11 +147,14 @@ export function StatsPanel({
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {modeId === 'tournament' && (
-                    <Trophy className="w-3.5 h-3.5 text-[var(--accent-win)] shrink-0" aria-hidden="true" />
+                  {modeId === 'solo_ai' && (
+                    <Bot className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  {modeId === 'online' && (
+                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   )}
                   {modeId === 'local_2p' && (
-                    <Users className="w-3.5 h-3.5 text-[var(--mark-o)] shrink-0" aria-hidden="true" />
+                    <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   )}
                   <span>{opt.label}</span>
                 </button>
@@ -161,62 +163,37 @@ export function StatsPanel({
           </div>
         </div>
 
-        {/* Tournament Session Win Streak Card */}
-        {playMode === 'tournament' && (
+        {playMode === 'online' ? (
           <div
-            data-testid="tournament-panel"
-            className="rounded-xl bg-[var(--accent-win-bg)] border border-[var(--accent-win-border)] p-3.5 space-y-2.5"
+            data-testid="online-panel"
+            className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-color)] p-4 space-y-3"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[var(--accent-win)] shrink-0" aria-hidden="true" />
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t.tournamentStreakTitle} · {t.difficulties[difficulty].shortLabel}
-                </span>
-              </div>
-              {tournamentSession.gamesPlayed > 0 && (
-                <button
-                  type="button"
-                  onClick={onResetTournament}
-                  className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
-                >
-                  {t.resetSession}
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  data-testid="tournament-streak"
-                  className="font-mono text-2xl font-bold text-[var(--accent-win)] tabular-nums"
-                >
-                  {activeTourney.winStreak}
-                </span>
-                <span className="text-xs text-[var(--text-secondary)]">{t.consecutiveWins}</span>
-              </div>
-              <div className="text-xs text-[var(--text-secondary)] font-sans">
-                {t.sessionBest}{' '}
-                <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                  {activeTourney.bestWinStreak}
-                </span>
+            <div className="flex items-start gap-2.5">
+              <Globe className="w-4 h-4 text-[var(--mark-o)] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-[var(--text-primary)]">
+                  {onlineUser ? onlineUser.displayName || onlineUser.email : t.onlineLobbyTitle}
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  {onlineUser ? t.authSyncedBadge : t.authNotSignedInDesc}
+                </p>
               </div>
             </div>
-
-            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-1.5 border-t border-[var(--accent-win-border)]">
-              <span>{t.currentSessionGames(activeTourney.gamesPlayed)}</span>
+            <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] px-3 py-2 flex items-center justify-between text-xs">
+              <span className="text-[var(--text-muted)]">{t.settingsOnlineRecord}</span>
               <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                {t.wdlShort(
-                  activeTourney.wins,
-                  activeTourney.draws,
-                  activeTourney.losses
-                )}
+                {t.wdlShort(onlineStats.wins, onlineStats.draws, onlineStats.losses)}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="w-full py-2 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-semibold hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+            >
+              {t.settingsBtn}
+            </button>
           </div>
-        )}
-
-        {playMode === 'local_2p' ? (
+        ) : playMode === 'local_2p' ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -336,51 +313,6 @@ export function StatsPanel({
             </div>
           </>
         )}
-
-        {/* Color Theme Switcher */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-              {t.boardPalette}
-            </span>
-            <span className="text-xs text-[var(--text-muted)]">{activeThemeLabel}</span>
-          </div>
-          <div
-            className="grid grid-cols-3 gap-1 p-1 bg-[var(--bg-track)] rounded-xl"
-            role="group"
-            aria-label={t.boardPalette}
-          >
-            {BOARD_THEMES.map((item) => {
-              const active = theme === item.id;
-              const themeText = t.themeLabels[item.id];
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-theme-option={item.id}
-                  aria-label={themeText.ariaLabel}
-                  aria-pressed={active}
-                  onClick={() => onChangeTheme(item.id)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] ${
-                    active
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                    style={{
-                      background: `linear-gradient(135deg, ${item.previewX} 0%, ${item.previewX} 50%, ${item.previewO} 50%, ${item.previewO} 100%)`,
-                    }}
-                  />
-                  <span>{themeText.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       <hr className="border-[var(--border-color)]" />
@@ -444,7 +376,7 @@ export function StatsPanel({
           </p>
         </div>
       ) : (
-        /* AI & Tournament Cumulative Statistics + Chart + History */
+        /* AI Cumulative Statistics + Filter + Chart + History */
         <>
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
@@ -480,7 +412,7 @@ export function StatsPanel({
                 <div className="text-xs text-[var(--text-secondary)]">{t.aiWonLabel}</div>
                 <div
                   data-testid="stat-losses"
-                  className="mt-0.5 font-mono text-2xl font-semibold text-[var(--mark-o)] tabular-nums"
+                  className="mt-0.5 font-mono text-2xl font-semibold text-[var(--accent-loss)] tabular-nums"
                 >
                   {stats.losses}
                 </div>
@@ -541,7 +473,11 @@ export function StatsPanel({
                       key={lvl}
                       className="flex items-center justify-between py-1 text-[var(--text-secondary)]"
                     >
-                      <span className={difficulty === lvl ? 'font-semibold text-[var(--text-primary)]' : ''}>
+                      <span
+                        className={
+                          difficulty === lvl ? 'font-semibold text-[var(--text-primary)]' : ''
+                        }
+                      >
                         {t.difficulties[lvl].fullLabel}
                       </span>
                       <span
@@ -551,7 +487,9 @@ export function StatsPanel({
                             : 'font-mono tabular-nums font-medium text-[var(--text-primary)]'
                         }
                       >
-                        {total === 0 ? t.noGamesPlayed : t.wdlShort(row.wins, row.draws, row.losses)}
+                        {total === 0
+                          ? t.noGamesPlayed
+                          : t.wdlShort(row.wins, row.draws, row.losses)}
                       </span>
                     </div>
                   );
@@ -647,7 +585,10 @@ export function StatsPanel({
             ) : (
               <div className="space-y-1.5">
                 <p className="text-[11px] text-[var(--text-subtle)]">{t.replayHint}</p>
-                <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1" aria-label={t.recentHistoryTitle}>
+                <ul
+                  className="space-y-1.5 max-h-48 overflow-y-auto pr-1"
+                  aria-label={t.recentHistoryTitle}
+                >
                   {filteredMatches.slice(0, 12).map((match) => {
                     return (
                       <li key={match.id}>
