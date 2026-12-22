@@ -372,6 +372,10 @@ export function formatFirebaseError(error: unknown, language: Language): string 
       : '';
   const message =
     error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  const currentHost =
+    typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : '';
 
   if (language === 'en') {
     switch (code) {
@@ -381,7 +385,9 @@ export function formatFirebaseError(error: unknown, language: Language): string 
       case 'auth/cancelled-popup-request':
         return 'Sign-in cancelled before completion.';
       case 'auth/unauthorized-domain':
-        return 'This web domain is not yet in Firebase Authorized domains.';
+        return currentHost
+          ? `Domain "${currentHost}" is not yet in Firebase Authorized domains.`
+          : 'This web domain is not yet in Firebase Authorized domains.';
       case 'auth/api-key-not-valid':
       case 'auth/invalid-api-key':
         return 'The Firebase API key may be restricted to Android. Please add a Web app (</>) in Firebase Console.';
@@ -416,7 +422,9 @@ export function formatFirebaseError(error: unknown, language: Language): string 
     case 'auth/cancelled-popup-request':
       return 'Bạn đã hủy đăng nhập trước khi hoàn tất.';
     case 'auth/unauthorized-domain':
-      return 'Tên miền web này chưa được thêm vào Authorized domains trong Firebase.';
+      return currentHost
+        ? `Tên miền "${currentHost}" chưa được thêm vào Authorized domains trong Firebase.`
+        : 'Tên miền web này chưa được thêm vào Authorized domains trong Firebase.';
     case 'auth/api-key-not-valid':
     case 'auth/invalid-api-key':
       return 'Khóa API hiện tại đang giới hạn cho Android. Hãy bấm + Add app → </> (Web) trên Firebase Console.';
