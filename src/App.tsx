@@ -1118,6 +1118,9 @@ export default function App() {
 
   const handleChangePlayMode = useCallback(
     (nextMode: PlayMode) => {
+      if (nextMode !== 'online' && activeRoomCode) {
+        void handleLeaveRoom();
+      }
       setPlayMode(nextMode);
       setOnlineError(null);
       if (nextMode === 'online') {
@@ -1130,7 +1133,7 @@ export default function App() {
         startNewRound(nextMode, firstTurn2P);
       }
     },
-    [clearPendingTimers, firstTurn2P, screenState, startNewRound]
+    [activeRoomCode, clearPendingTimers, firstTurn2P, handleLeaveRoom, screenState, startNewRound]
   );
 
   const handleChangeDifficulty = useCallback(
@@ -1189,12 +1192,15 @@ export default function App() {
 
   const handleReturnToTitle = useCallback(() => {
     clearPendingTimers();
+    if (activeRoomCode) {
+      void handleLeaveRoom();
+    }
     setIsAiThinking(false);
     setIsSummaryModalOpen(false);
     setReplayMatch(null);
     setVictoryBurstKey(0);
     setScreenState('title');
-  }, [clearPendingTimers]);
+  }, [activeRoomCode, clearPendingTimers, handleLeaveRoom]);
 
   // Global keyboard shortcuts
   useEffect(() => {
