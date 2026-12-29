@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { GameBoard } from './components/GameBoard';
+import { LanguageToggle } from './components/LanguageToggle';
 import { MarkIcon } from './components/MarkIcon';
 import { MatchReplayModal } from './components/MatchReplayModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -26,7 +27,7 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { StatsPanel } from './components/StatsPanel';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryParticles } from './components/VictoryParticles';
-import { getFirebaseAuth } from './firebase/config';
+import { getFirebaseAuth, reconnectFirebaseDb } from './firebase/config';
 import {
   createOnlineRoom,
   deleteAccountAndData,
@@ -51,6 +52,7 @@ import {
   formatFirebaseError,
   getPlayerMarkInRoom,
   isUsersTurnInRoom,
+  sanitizeFirestoreName,
   type OnlineRoom,
 } from './game/online';
 import {
@@ -107,6 +109,17 @@ import {
   playMoveSound,
   playWinSound,
 } from './utils/sound';
+
+const THEME_HINT_STORAGE_KEY = 'ttt_theme_hint_dismissed_v1';
+
+function loadThemeHintVisible(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(THEME_HINT_STORAGE_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
 
 interface SavedPreferences {
   playMode: PlayMode;
@@ -254,6 +267,10 @@ export default function App() {
   const [onlineBusy, setOnlineBusy] = useState<boolean>(false);
   const [onlineError, setOnlineError] = useState<string | null>(null);
   const [copiedActiveRoom, setCopiedActiveRoom] = useState<boolean>(false);
+  const [isNetworkOnline, setIsNetworkOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [showThemeHint, setShowThemeHint] = useState<boolean>(() => loadThemeHintVisible());
 
   const boardWrapperRef = useRef<HTMLDivElement | null>(null);
   const roundStartRef = useRef<number>(Date.now());
@@ -307,6 +324,9 @@ export default function App() {
   }, []);
 
   const refreshCloudData = useCallback(async (user: User) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
+    }
     setSyncingCloud(true);
     try {
       const [profile, cloudMatches] = await Promise.all([
@@ -322,13 +342,50 @@ export default function App() {
           }
         : fromMatches;
       setOnlineStats(nextOnlineStats);
-      await syncUserProfile(user, nextOnlineStats);
+
+      const desiredDisplayName = sanitizeFirestoreName(
+        user.displayName || user.email?.split('@')[0],
+        'Player'
+      );
+      const needsProfileSync =
+        !profile ||
+        profile.displayName !== desiredDisplayName ||
+        profile.onlineWins !== nextOnlineStats.wins ||
+        profile.onlineDraws !== nextOnlineStats.draws ||
+        profile.onlineLosses !== nextOnlineStats.losses;
+
+      if (needsProfileSync) {
+        await syncUserProfile(user, nextOnlineStats);
+      }
     } catch {
       // Leave local state intact if offline or rules deny read
     } finally {
       setSyncingCloud(false);
     }
   }, []);
+
+  // Track browser online/offline state and reset Firestore backoff immediately on reconnect
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => {
+      setIsNetworkOnline(true);
+      setOnlineError(null);
+      void reconnectFirebaseDb().then(() => {
+        if (onlineUser) {
+          void refreshCloudData(onlineUser);
+        }
+      });
+    };
+    const handleOffline = () => {
+      setIsNetworkOnline(false);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [onlineUser, refreshCloudData]);
 
   // Subscribe to Firebase Auth state
   useEffect(() => {
@@ -364,7 +421,7 @@ export default function App() {
 
   // Subscribe to waiting public rooms while in Online mode & signed in & not in active room
   useEffect(() => {
-    if (playMode !== 'online' || !onlineUser || activeRoomCode) {
+    if (playMode !== 'online' || !onlineUser || activeRoomCode || !isNetworkOnline) {
       setPublicRooms([]);
       return;
     }
@@ -376,7 +433,7 @@ export default function App() {
       (err) => setOnlineError(formatFirebaseError(err, languageRef.current))
     );
     return () => unsub();
-  }, [playMode, onlineUser, activeRoomCode]);
+  }, [playMode, onlineUser, activeRoomCode, isNetworkOnline]);
 
   // Subscribe to active online room in real time
   useEffect(() => {
@@ -391,6 +448,9 @@ export default function App() {
       setIsOnlineSummaryOpen(false);
       setIsOnlineIntroOpen(false);
       prevOnlineBoardRef.current = null;
+      return;
+    }
+    if (!isNetworkOnline) {
       return;
     }
     const unsub = subscribeOnlineRoom(
@@ -419,7 +479,7 @@ export default function App() {
       (err) => setOnlineError(formatFirebaseError(err, languageRef.current))
     );
     return () => unsub();
-  }, [activeRoomCode]);
+  }, [activeRoomCode, isNetworkOnline]);
 
   // Show pre-match matchup intro once when a fresh online room enters playing state
   useEffect(() => {
@@ -858,7 +918,18 @@ export default function App() {
     }
   }, [activeRoom]);
 
+  const dismissThemeHint = useCallback(() => {
+    setShowThemeHint(false);
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(THEME_HINT_STORAGE_KEY, '1');
+    } catch {
+      // Ignore blocked storage in sandboxed iframes
+    }
+  }, []);
+
   const handleOpenSettings = useCallback(() => {
+    dismissThemeHint();
     if (aiTimerRef.current !== null) {
       window.clearTimeout(aiTimerRef.current);
       aiTimerRef.current = null;
@@ -869,7 +940,7 @@ export default function App() {
     }
     setReplayMatch(null);
     setScreenState('settings');
-  }, [screenState]);
+  }, [dismissThemeHint, screenState]);
 
   const handleCloseSettings = useCallback(() => {
     const target = previousScreenRef.current;
@@ -1224,6 +1295,11 @@ export default function App() {
 
       if (screenState === 'title') {
         if (anyDialogOpen) return;
+        if (e.key === 'Escape' && showThemeHint) {
+          e.preventDefault();
+          dismissThemeHint();
+          return;
+        }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleStartFromTitle();
@@ -1278,6 +1354,7 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    dismissThemeHint,
     handleCellClick,
     handleCloseSettings,
     handleOnlineCellClick,
@@ -1289,6 +1366,7 @@ export default function App() {
     isOnlineSummaryOpen,
     replayMatch,
     screenState,
+    showThemeHint,
     startNewRound,
   ]);
 
@@ -1344,6 +1422,9 @@ export default function App() {
           stats={stats}
           onlineUser={onlineUser}
           onlineStats={onlineStats}
+          showThemeHint={showThemeHint}
+          onChangeLanguage={setLanguage}
+          onDismissThemeHint={dismissThemeHint}
           onChangePlayMode={setPlayMode}
           onChangeDifficulty={setDifficulty}
           onChangePlayerMark={setPlayerMark}
@@ -1459,6 +1540,8 @@ export default function App() {
               <Volume2 className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
+
+          <LanguageToggle language={language} onChangeLanguage={setLanguage} />
 
           <button
             type="button"

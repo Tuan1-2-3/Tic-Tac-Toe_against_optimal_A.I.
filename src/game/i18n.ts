@@ -268,6 +268,11 @@ export interface TranslationBundle {
   pwaCopyFailed: string;
   closeBtn: string;
   offlineToast: string;
+  languageSwitchAria: string;
+  themeHintTitle: string;
+  themeHintDesc: string;
+  themeHintDismissBtn: string;
+  themeHintCloseAria: string;
 }
 
 const VI_BUNDLE: TranslationBundle = {
@@ -587,6 +592,11 @@ const VI_BUNDLE: TranslationBundle = {
   pwaCopyFailed: 'Không thể sao chép tự động, hãy sao chép từ thanh địa chỉ',
   closeBtn: 'Đóng',
   offlineToast: 'Chế độ ngoại tuyến — Đang dùng bộ nhớ đệm',
+  languageSwitchAria: 'Chuyển đổi ngôn ngữ nhanh',
+  themeHintTitle: 'Đổi chủ đề & màu sắc',
+  themeHintDesc: 'Chuyển Sáng/Tối và chọn 5 bảng màu ngay trong Cài đặt.',
+  themeHintDismissBtn: 'Đã hiểu',
+  themeHintCloseAria: 'Đóng gợi ý đổi chủ đề',
 };
 
 const EN_BUNDLE: TranslationBundle = {
@@ -907,6 +917,11 @@ const EN_BUNDLE: TranslationBundle = {
   pwaCopyFailed: 'Auto-copy blocked — please copy the URL from the address bar',
   closeBtn: 'Close',
   offlineToast: 'Offline Mode — Using cached assets',
+  languageSwitchAria: 'Switch language',
+  themeHintTitle: 'Themes & Colors',
+  themeHintDesc: 'Switch Light/Dark mode and 5 color palettes in Settings.',
+  themeHintDismissBtn: 'Got it',
+  themeHintCloseAria: 'Dismiss theme tip',
 };
 
 const BUNDLES: Record<Language, TranslationBundle> = {

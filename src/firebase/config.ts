@@ -6,7 +6,12 @@ import {
   setPersistence,
   type Auth,
 } from 'firebase/auth';
-import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import {
+  enableNetwork,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 
 export const FIREBASE_PROJECT_ID =
   import.meta.env.VITE_FIREBASE_PROJECT_ID || 'gen-lang-client-0944267758';
@@ -56,8 +61,9 @@ export function getFirebaseDb(): Firestore {
       dbInstance = initializeFirestore(
         app,
         {
-          // Avoid WebChannel streaming failures (code=unavailable) behind proxies, iframes, and mobile carriers
-          experimentalForceLongPolling: true,
+          // Auto-detect buffering proxies/iframes while keeping streaming on healthy networks
+          experimentalAutoDetectLongPolling: true,
+          experimentalLongPollingOptions: { timeoutSeconds: 25 },
           ignoreUndefinedProperties: true,
         },
         FIREBASE_DATABASE_ID
@@ -67,6 +73,15 @@ export function getFirebaseDb(): Firestore {
     }
   }
   return dbInstance;
+}
+
+export async function reconnectFirebaseDb(): Promise<void> {
+  if (!dbInstance) return;
+  try {
+    await enableNetwork(dbInstance);
+  } catch {
+    // Ignore transient errors while network is still recovering
+  }
 }
 
 export const googleProvider = new GoogleAuthProvider();
